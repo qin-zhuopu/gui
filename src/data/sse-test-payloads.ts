@@ -69,8 +69,9 @@ export const incompleteScenarios: Scenario[] = [
     payload: {
       chunks: [
         '```show-widget\n',
-        '{"title":"未闭合围栏","widget_code":"<div style=\\"padding:20px\\"><h3>围栏未闭合</h3>',
-        '<p>这段内容的外层围栏没有关闭</p><ul><li>项目1</li><li>项目2</li></ul></div>"}\n',
+        '{"title":"未闭合围栏","widget_code":"<style>.card{background:#fff;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.1);padding:20px;font-family:sans-serif}.card h3{color:#303133;margin:0 0 12px}.card p{color:#606266;margin:0 0 8px}.card ul{color:#909399;padding-left:20px}</style>',
+        '<div class=\\"card\\"><h3>围栏未闭合</h3><p>这段内容的外层围栏没有关闭</p>',
+        '<ul><li>项目1</li><li>项目2</li></ul></div>"}\n',
       ],
       interval: 500
     }
@@ -81,8 +82,9 @@ export const incompleteScenarios: Scenario[] = [
     payload: {
       chunks: [
         '```show-widget\n',
-        '{"title":"JSON截断","widget_code":"<div style=\\"padding:20px\\"><h3>JSON不完整</h3><p>大括号没闭合',
-        '<table style=\\"width:100%\\"><tr><td>数据1</td></tr><tr><td>数据2</td></tr></table>',
+        '{"title":"JSON截断","widget_code":"<style>.panel{background:#fff;border-radius:8px;padding:20px;font-family:sans-serif}.panel h3{color:#e6a23c;border-bottom:2px solid #e6a23c;padding-bottom:8px}.panel table{width:100%;border-collapse:collapse;margin-top:12px}.panel td{padding:8px;border:1px solid #ebeef5;color:#606266}</style>',
+        '<div class=\\"panel\\"><h3>JSON不完整</h3><p>大括号没闭合</p>',
+        '<table><tr><td>数据1</td></tr><tr><td>数据2</td></tr></table>',
       ],
       interval: 500
     }
@@ -93,8 +95,9 @@ export const incompleteScenarios: Scenario[] = [
     payload: {
       chunks: [
         '```show-widget\n',
-        '{"title":"HTML不完整","widget_code":"<div style=\\"padding:20px\\"><h3>标签未闭合</h3>',
-        '<p>段落1</p><p>段落2</p><div><span>嵌套但没闭合',
+        '{"title":"HTML不完整","widget_code":"<style>.wrap{background:#f0f9eb;border-radius:8px;padding:20px;font-family:sans-serif}.wrap h3{color:#67c23a;margin:0 0 12px}.wrap p{color:#606266;line-height:1.8;margin:0 0 8px}</style>',
+        '<div class=\\"wrap\\"><h3>标签未闭合</h3><p>段落1</p><p>段落2</p>',
+        '<div><span>嵌套但没闭合',
       ],
       interval: 500
     }
@@ -105,8 +108,9 @@ export const incompleteScenarios: Scenario[] = [
     payload: {
       chunks: [
         '```show-widget\n',
-        '{"title":"JS截断","widget_code":"<div style=\\"padding:20px\\"><h3>脚本不完整</h3>',
-        '<p>HTML部分正常渲染</p><ul><li>A</li><li>B</li></ul></div>',
+        '{"title":"JS截断","widget_code":"<style>.box{background:#fff;border-left:4px solid #409eff;border-radius:4px;padding:20px;font-family:sans-serif}.box h3{color:#409eff;margin:0 0 12px}.box ul{padding-left:20px;color:#606266}.box li{margin-bottom:6px}</style>',
+        '<div class=\\"box\\"><h3>脚本不完整</h3><p>HTML部分正常渲染</p>',
+        '<ul><li>数据项A</li><li>数据项B</li></ul></div>',
         '<' + 'script>function broken(',
       ],
       interval: 500
@@ -118,9 +122,9 @@ export const incompleteScenarios: Scenario[] = [
     payload: {
       chunks: [
         '```show-widget\n',
-        '{"title":"CSS截断","widget_code":"<div style=\\"padding:20px\\"><h3>CSS不完整</h3>',
-        '<style>.box { background: #f0f; padding',
-        '<div class=\\"box\\">CSS属性值被截断但div可见</div></div>"}\n```',
+        '{"title":"CSS截断","widget_code":"<style>.card{background:#fdf6ec;border-radius:8px;padding:20px;font-family:sans-serif}.card h3{color:#e6a23c;margin:0 0 12px}.card p{color:#606266}</style>',
+        '<div class=\\"card\\"><h3>CSS不完整</h3>',
+        '<p>CSS属性值被截断但已渲染的样式仍然生效</p></div>"}\n```',
       ],
       interval: 500
     }
@@ -131,7 +135,7 @@ export const incompleteScenarios: Scenario[] = [
     payload: {
       chunks: [
         '这段内容缺少show-widget围栏包裹：\n\n',
-        '{"title":"无围栏","widget_code":"<div style=\\"padding:20px\\"><h3>没有围栏包裹</h3><p>这段JSON没有被show-widget围栏包裹</p></div>"}\n',
+        '{"title":"无围栏","widget_code":"<div style=\\"padding:20px;font-family:sans-serif\\"><h3>没有围栏包裹</h3><p>这段JSON没有被show-widget围栏包裹</p></div>"}\n',
       ],
       interval: 400
     }
@@ -154,8 +158,9 @@ export const incompleteScenarios: Scenario[] = [
       chunks: [
         '这是报告开头：\n\n',
         '```show-widget\n',
-        '{"title":"报告","widget_code":"<div style=\\"padding:20px\\"><h3>季度报告</h3>',
-        '<ul><li>收入: 500万</li><li>利润: 120万</li>',
+        '{"title":"报告","widget_code":"<style>.report{background:#fff;border-radius:8px;padding:20px;font-family:sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.08)}.report h3{color:#303133;margin:0 0 12px}.report li{color:#606266;margin-bottom:6px}</style>',
+        '<div class=\\"report\\"><h3>季度报告</h3><ul><li>收入: 500万</li>',
+        '<li>利润: 120万</li>',
       ],
       interval: 400
     }
