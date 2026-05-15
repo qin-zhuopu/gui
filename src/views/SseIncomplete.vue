@@ -77,6 +77,7 @@ const clearContent = () => {
             class="scenario-item"
             :data-testid="`scenario-item-${s.id}`"
           >
+            <div class="step-desc">{{ s.description }}</div>
             <el-button
               @click="runStep(idx)"
               :loading="isRunning"
@@ -149,6 +150,12 @@ const clearContent = () => {
 }
 .scenario-item {
   padding: 6px 0;
+}
+.step-desc {
+  font-size: 11px;
+  color: #909399;
+  margin-bottom: 4px;
+  line-height: 1.4;
 }
 .el-main {
   padding: 16px;

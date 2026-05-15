@@ -55,7 +55,7 @@ test.describe('流式步骤演示', () => {
 
     const frame = await iframe.first().contentFrame()
     expect(frame).toBeTruthy()
-    await expect(frame!.locator('h3')).toBeVisible()
+    await expect(frame!.locator('h3').last()).toBeVisible()
     await expect(frame!.locator('#amount')).toBeVisible()
     await expect(frame!.locator('#rate')).toBeVisible()
     await expect(frame!.locator('button')).toBeVisible()

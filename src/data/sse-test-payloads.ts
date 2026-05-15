@@ -69,6 +69,7 @@ export const completeScenarios: Scenario[] = [
 export interface StreamingStep {
   id: string
   label: string
+  description: string
 }
 
 const cssPart = `<style>.roi{background:#fff;border-radius:12px;padding:24px;font-family:-apple-system,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.08)}.roi h3{color:#303133;margin:0 0 20px;font-size:18px}.roi label{color:#606266;font-size:14px}.roi input{border:1px solid #dcdfe6;border-radius:4px;padding:6px 12px;margin-left:8px;width:120px;font-size:14px}.roi button{margin-top:16px;padding:10px 28px;background:#409eff;color:#fff;border:none;border-radius:6px;font-size:15px;cursor:pointer}.roi button:hover{background:#66b1ff}.roi #result{margin-top:16px;font-size:22px;color:#67c23a;font-weight:600}</style>`
@@ -77,22 +78,25 @@ const htmlPart = `<div class=\\"roi\\"><h3>投资回报计算器</h3><div style=
 
 const jsPart = '<' + 'script>function calc(){var a=parseFloat(document.getElementById(\'amount\').value);var r=parseFloat(document.getElementById(\'rate\').value)/100;document.getElementById(\'result\').textContent=\'预计回报: \'+(a*r).toFixed(2)+\' 万元\'}</' + 'script>'
 
-const fullCode = cssPart + htmlPart + jsPart
-
-// 按流式生成顺序拆分的完整内容
-// 每个元素是一个 chunk，点击步骤 N 时会追加 steps[0..N-1]
+// 按流式生成顺序拆分
+// 每个元素是一段内容，点击步骤 N 时会拼接 steps[0..N-1]
 export const streamingSteps = [
-  '```show-widget\n',
+  // 步骤 1：markdown 说明 + 围栏开头
+  '根据您的需求，我来创建一个投资回报计算器。\n\n```show-widget\n',
+  // 步骤 2：部分 JSON（到 title 为止，widget_code 未闭合）
   '{"title":"ROI 计算器","widget_code":"',
-  cssPart,
+  // 步骤 3：CSS 全部输出，HTML 截断
+  cssPart + `<div class=\\"roi\\"><h3>投资回报计算`,
+  // 步骤 4：HTML 完整
   htmlPart,
+  // 步骤 5：JS + JSON 闭合 + 围栏闭合
   jsPart + '"}\n```',
 ]
 
 export const stepLabels: StreamingStep[] = [
-  { id: 'step1', label: '1. 围栏开头' },
-  { id: 'step2', label: '2. 部分 JSON（title）' },
-  { id: 'step3', label: '3. + CSS' },
-  { id: 'step4', label: '4. + HTML 结构' },
-  { id: 'step5', label: '5. + JS 脚本（可交互）' },
+  { id: 'step1', label: '1. Markdown + 围栏开头', description: 'AI 输出说明文字，然后开始 show-widget 代码块' },
+  { id: 'step2', label: '2. 部分 JSON（title）', description: 'JSON 开始，title 已有但 widget_code 值还没出来' },
+  { id: 'step3', label: '3. CSS 完成 + HTML 截断', description: '样式全部到位，HTML 结构写到一半' },
+  { id: 'step4', label: '4. HTML 完成（无 JS）', description: '表单控件全部可见，但没有交互逻辑' },
+  { id: 'step5', label: '5. JS + 闭合（可交互）', description: '脚本注入，JSON 和围栏闭合，widget 完整可用' },
 ]
