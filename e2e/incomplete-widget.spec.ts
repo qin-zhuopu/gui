@@ -12,38 +12,40 @@ test.describe('流式步骤演示', () => {
     await expect(page.getByTestId('empty-state')).toBeVisible()
   })
 
-  test('① 围栏开头 — 应显示内容区域', async ({ page }) => {
+  test('步骤1 围栏开头 — 应显示内容区域', async ({ page }) => {
     await page.getByTestId('run-scenario-step1').click()
+    await page.waitForTimeout(500)
+
+    await expect(page.getByTestId('content-area')).toBeVisible()
+    // 只有围栏开头，无 widget 渲染
+  })
+
+  test('步骤2 部分 JSON — 应显示内容区域', async ({ page }) => {
+    await page.getByTestId('run-scenario-step2').click()
     await page.waitForTimeout(1000)
 
     await expect(page.getByTestId('content-area')).toBeVisible()
+    // JSON 不完整但 isStreaming=true，extractPartialCode 尝试提取
   })
 
-  test('② 部分 JSON — 应显示内容区域', async ({ page }) => {
-    await page.getByTestId('run-scenario-step2').click()
-    await page.waitForTimeout(1500)
-
-    await expect(page.getByTestId('content-area')).toBeVisible()
-  })
-
-  test('③ + CSS — 不崩溃（当前 JSON 不闭合，按完成态解析无 widget）', async ({ page }) => {
+  test('步骤3 +CSS — 应渲染带样式的空容器', async ({ page }) => {
     await page.getByTestId('run-scenario-step3').click()
     await page.waitForTimeout(2000)
 
     await expect(page.getByTestId('content-area')).toBeVisible()
-    // SSE 结束后 isStreaming=false，JSON 不闭合导致 parseAllShowWidgets 无法提取 widget
-    // 这是当前实现的已知行为
+
+    // 本地流式模拟 isStreaming=true，extractPartialCode 应提取出 CSS 部分
+    const iframe = page.getByTestId('widget-iframe')
+    await expect(iframe.first()).toBeVisible()
+
+    const frame = await iframe.first().contentFrame()
+    expect(frame).toBeTruthy()
+    const html = await frame!.locator('#__root').innerHTML()
+    expect(html).toContain('<style>')
   })
 
-  test('④ + HTML — 不崩溃（同上，JSON 不闭合）', async ({ page }) => {
+  test('步骤4 +HTML — 应渲染带样式的表单控件', async ({ page }) => {
     await page.getByTestId('run-scenario-step4').click()
-    await page.waitForTimeout(2000)
-
-    await expect(page.getByTestId('content-area')).toBeVisible()
-  })
-
-  test('⑤ + JS — 应能交互计算', async ({ page }) => {
-    await page.getByTestId('run-scenario-step5').click()
     await page.waitForTimeout(2000)
 
     await expect(page.getByTestId('content-area')).toBeVisible()
@@ -53,13 +55,29 @@ test.describe('流式步骤演示', () => {
 
     const frame = await iframe.first().contentFrame()
     expect(frame).toBeTruthy()
-    // 表单完整
+    await expect(frame!.locator('h3')).toBeVisible()
     await expect(frame!.locator('#amount')).toBeVisible()
     await expect(frame!.locator('#rate')).toBeVisible()
+    await expect(frame!.locator('button')).toBeVisible()
+  })
+
+  test('步骤5 +JS — 应能交互计算', async ({ page }) => {
+    await page.getByTestId('run-scenario-step5').click()
+    // 等待打字完成 + finalize（isStreaming 变 false 后 finalize 需要 ~500ms）
+    await page.waitForTimeout(5000)
+
+    await expect(page.getByTestId('content-area')).toBeVisible()
+
+    const iframe = page.getByTestId('widget-iframe')
+    await expect(iframe.first()).toBeVisible()
+
+    const frame = await iframe.first().contentFrame()
+    expect(frame).toBeTruthy()
+    await expect(frame!.locator('#amount')).toBeVisible()
 
     // 点击计算按钮，应有结果
     await frame!.locator('button').click()
-    await page.waitForTimeout(500)
+    await page.waitForTimeout(1000)
     const result = await frame!.locator('#result').textContent()
     expect(result).toContain('预计回报')
     expect(result).toContain('万元')

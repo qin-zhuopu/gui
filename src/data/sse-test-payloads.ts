@@ -62,74 +62,37 @@ export const completeScenarios: Scenario[] = [
   }
 ]
 
-// ── 流式步骤演示：同一个 ROI 计算器，按生成顺序分步发送 ──
+// ── 流式步骤演示：同一个 ROI 计算器，按生成顺序分步追加 ──
 // 目标：演示流式生成过程中，收到部分数据时 UI 会被渲染成什么样子
+// 每步点击后，从 steps[0] 到 steps[N-1] 逐字符追加到 streamContent
 
-const S = '"' // JSON 字符串内的引号转义用
+export interface StreamingStep {
+  id: string
+  label: string
+}
 
-// 完整的 widget_code，按流式顺序拆分
 const cssPart = `<style>.roi{background:#fff;border-radius:12px;padding:24px;font-family:-apple-system,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.08)}.roi h3{color:#303133;margin:0 0 20px;font-size:18px}.roi label{color:#606266;font-size:14px}.roi input{border:1px solid #dcdfe6;border-radius:4px;padding:6px 12px;margin-left:8px;width:120px;font-size:14px}.roi button{margin-top:16px;padding:10px 28px;background:#409eff;color:#fff;border:none;border-radius:6px;font-size:15px;cursor:pointer}.roi button:hover{background:#66b1ff}.roi #result{margin-top:16px;font-size:22px;color:#67c23a;font-weight:600}</style>`
 
 const htmlPart = `<div class=\\"roi\\"><h3>投资回报计算器</h3><div style=\\"margin:12px 0\\"><label>投资金额(万):</label><input id=\\"amount\\" type=\\"number\\" value=\\"200\\"></div><div style=\\"margin:12px 0\\"><label>预期收益率(%):</label><input id=\\"rate\\" type=\\"number\\" value=\\"15\\"></div><button onclick=\\"calc()\\">计算</button><p id=\\"result\\"></p></div>`
 
 const jsPart = '<' + 'script>function calc(){var a=parseFloat(document.getElementById(\'amount\').value);var r=parseFloat(document.getElementById(\'rate\').value)/100;document.getElementById(\'result\').textContent=\'预计回报: \'+(a*r).toFixed(2)+\' 万元\'}</' + 'script>'
 
-// 完整的 widget_code 拼接（用于最后一步）
 const fullCode = cssPart + htmlPart + jsPart
 
-export const incompleteScenarios: Scenario[] = [
-  {
-    id: 'step1',
-    label: '① 围栏开头',
-    payload: {
-      chunks: [
-        '```show-widget\n',
-      ],
-      interval: 300
-    }
-  },
-  {
-    id: 'step2',
-    label: '② 部分 JSON（title）',
-    payload: {
-      chunks: [
-        '```show-widget\n',
-        '{"title":"ROI 计算器","widget_code":"',
-      ],
-      interval: 500
-    }
-  },
-  {
-    id: 'step3',
-    label: '③ + CSS',
-    payload: {
-      chunks: [
-        '```show-widget\n',
-        '{"title":"ROI 计算器","widget_code":"' + cssPart,
-      ],
-      interval: 500
-    }
-  },
-  {
-    id: 'step4',
-    label: '④ + HTML 结构',
-    payload: {
-      chunks: [
-        '```show-widget\n',
-        '{"title":"ROI 计算器","widget_code":"' + cssPart + htmlPart,
-      ],
-      interval: 500
-    }
-  },
-  {
-    id: 'step5',
-    label: '⑤ + JS 脚本（可交互）',
-    payload: {
-      chunks: [
-        '```show-widget\n',
-        '{"title":"ROI 计算器","widget_code":"' + fullCode + '"}\n```',
-      ],
-      interval: 500
-    }
-  },
+// 按流式生成顺序拆分的完整内容
+// 每个元素是一个 chunk，点击步骤 N 时会追加 steps[0..N-1]
+export const streamingSteps = [
+  '```show-widget\n',
+  '{"title":"ROI 计算器","widget_code":"',
+  cssPart,
+  htmlPart,
+  jsPart + '"}\n```',
+]
+
+export const stepLabels: StreamingStep[] = [
+  { id: 'step1', label: '1. 围栏开头' },
+  { id: 'step2', label: '2. 部分 JSON（title）' },
+  { id: 'step3', label: '3. + CSS' },
+  { id: 'step4', label: '4. + HTML 结构' },
+  { id: 'step5', label: '5. + JS 脚本（可交互）' },
 ]

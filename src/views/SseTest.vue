@@ -84,7 +84,7 @@ const clearContent = () => {
               @click="sendTestPayload(s.payload)"
               :loading="isStreaming"
               size="small"
-              style="width: 100%"
+              style="width: 100%; justify-content: flex-start"
               :data-testid="`run-scenario-${s.id}`"
             >
               {{ s.label }}

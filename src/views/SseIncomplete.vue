@@ -1,67 +1,64 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import StreamingMessage from '../components/StreamingMessage.vue'
-import { incompleteScenarios } from '../data/sse-test-payloads'
+import { streamingSteps, stepLabels } from '../data/sse-test-payloads'
 
 const streamContent = ref('')
 const isStreaming = ref(false)
+let typingTimer: ReturnType<typeof setTimeout> | null = null
 
-const API_URL = 'http://localhost:3001/api/test/sse'
-const scenarios = incompleteScenarios
+const steps = stepLabels
+const isRunning = ref(false)
 
-const sendTestPayload = async (payload: { chunks: string[]; interval: number }) => {
+// 点击步骤 N：从 steps[0] 到 steps[N-1] 逐字符追加
+const runStep = async (stepIndex: number) => {
+  if (isRunning.value) return
+
+  // 停止之前的打字动画
+  if (typingTimer) {
+    clearTimeout(typingTimer)
+    typingTimer = null
+  }
+
+  isRunning.value = true
   streamContent.value = ''
   isStreaming.value = true
 
-  try {
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    })
+  // 收集到第 N 步为止的所有 chunks
+  const chunks = streamingSteps.slice(0, stepIndex + 1)
+  const fullText = chunks.join('')
 
-    const reader = response.body?.getReader()
-    const decoder = new TextDecoder()
+  // 逐字符追加，模拟流式打字效果
+  let pos = 0
+  const chunkSize = 8 // 每次追加 8 个字符
 
-    if (!reader) return
-
-    let buffer = ''
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-
-      buffer += decoder.decode(value, { stream: true })
-      let boundary: number
-      while ((boundary = buffer.indexOf('\n\n')) !== -1) {
-        const eventBlock = buffer.slice(0, boundary)
-        buffer = buffer.slice(boundary + 2)
-
-        const dataLines: string[] = []
-        for (const line of eventBlock.split('\n')) {
-          if (line.startsWith('data: ')) {
-            dataLines.push(line.slice(6))
-          }
-        }
-        const data = dataLines.join('\n')
-        if (data === '[DONE]') {
-          isStreaming.value = false
-          return
-        }
-        if (data) {
-          streamContent.value += data
-        }
+  const type = () => {
+    if (pos >= fullText.length) {
+      // 最后一步：流式结束
+      if (stepIndex === streamingSteps.length - 1) {
+        isStreaming.value = false
       }
+      isRunning.value = false
+      return
     }
-    isStreaming.value = false
-  } catch (error) {
-    console.error('SSE 测试失败:', error)
-    isStreaming.value = false
+
+    const end = Math.min(pos + chunkSize, fullText.length)
+    streamContent.value = fullText.slice(0, end)
+    pos = end
+    typingTimer = setTimeout(type, 30)
   }
+
+  type()
 }
 
 const clearContent = () => {
+  if (typingTimer) {
+    clearTimeout(typingTimer)
+    typingTimer = null
+  }
   streamContent.value = ''
   isStreaming.value = false
+  isRunning.value = false
 }
 </script>
 
@@ -71,20 +68,21 @@ const clearContent = () => {
       <el-aside width="280px" data-testid="sidebar">
         <el-card class="scenario-list" data-testid="scenario-list-card">
           <template #header>
-            <span data-testid="scenario-list-title">不完整场景</span>
+            <span data-testid="scenario-list-title">流式步骤演示</span>
           </template>
 
           <div
-            v-for="s in scenarios"
+            v-for="(s, idx) in steps"
             :key="s.id"
             class="scenario-item"
             :data-testid="`scenario-item-${s.id}`"
           >
             <el-button
-              @click="sendTestPayload(s.payload)"
-              :loading="isStreaming"
+              @click="runStep(idx)"
+              :loading="isRunning"
+              :disabled="isRunning"
               size="small"
-              style="width: 100%"
+              style="width: 100%; justify-content: flex-start"
               :data-testid="`run-scenario-${s.id}`"
             >
               {{ s.label }}
@@ -108,13 +106,13 @@ const clearContent = () => {
             <div class="header-content" data-testid="output-header">
               <span data-testid="output-title">输出结果</span>
               <el-tag v-if="isStreaming" type="warning" effect="dark" data-testid="streaming-indicator">
-                流式输出中...
+                流式生成中...
               </el-tag>
             </div>
           </template>
 
           <div v-if="!streamContent" class="empty-state" data-testid="empty-state">
-            <el-empty description="选择一个不完整场景开始测试" data-testid="empty-state-element" />
+            <el-empty description="点击左侧步骤按钮，观察渐进式渲染" data-testid="empty-state-element" />
           </div>
 
           <div v-else class="content-area" data-testid="content-area">
