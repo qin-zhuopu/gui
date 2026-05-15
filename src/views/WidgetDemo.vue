@@ -84,11 +84,6 @@ onMounted(() => {
 <template>
   <div class="widget-demo" data-testid="widget-demo-page">
     <el-container>
-      <el-header data-testid="page-header">
-        <h1 data-testid="page-title">生成式 UI Widget 系统</h1>
-      </el-header>
-
-      <el-container>
         <el-aside width="280px" data-testid="sidebar">
           <el-card class="widget-list" data-testid="widget-list-card">
             <template #header>
@@ -195,27 +190,13 @@ onMounted(() => {
           </el-card>
         </el-main>
       </el-container>
-    </el-container>
   </div>
 </template>
 
 <style scoped>
 .widget-demo {
-  height: 100vh;
+  height: calc(100vh - 50px);
   background: #f5f7fa;
-}
-
-.el-header {
-  background-color: #409eff;
-  color: white;
-  display: flex;
-  align-items: center;
-}
-
-.el-header h1 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 500;
 }
 
 .el-aside {

@@ -68,11 +68,6 @@ const clearContent = () => {
 <template>
   <div class="monthly-close" data-testid="monthly-close-page">
     <el-container>
-      <el-header data-testid="page-header">
-        <h1 data-testid="page-title">财务月结待办</h1>
-      </el-header>
-
-      <el-container>
         <el-aside width="240px" data-testid="sidebar">
           <el-card class="action-list" data-testid="action-list-card">
             <template #header>
@@ -128,27 +123,13 @@ const clearContent = () => {
           </el-card>
         </el-main>
       </el-container>
-    </el-container>
   </div>
 </template>
 
 <style scoped>
 .monthly-close {
-  height: 100vh;
+  height: calc(100vh - 50px);
   background: #f5f7fa;
-}
-
-.el-header {
-  background-color: #409eff;
-  color: white;
-  display: flex;
-  align-items: center;
-}
-
-.el-header h1 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 500;
 }
 
 .el-aside {

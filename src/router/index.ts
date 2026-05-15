@@ -16,6 +16,16 @@ const routes: RouteRecordRaw[] = [
     path: '/monthly-close',
     name: 'MonthlyClose',
     component: () => import('../views/MonthlyClose.vue')
+  },
+  {
+    path: '/sse-test',
+    name: 'SseTest',
+    component: () => import('../views/SseTest.vue')
+  },
+  {
+    path: '/sse-incomplete',
+    name: 'SseIncomplete',
+    component: () => import('../views/SseIncomplete.vue')
   }
 ]
 
