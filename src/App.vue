@@ -7,6 +7,7 @@ const navItems = [
   { path: '/', label: '首页' },
   { path: '/widget-demo', label: 'Widget Demo' },
   { path: '/monthly-close', label: '月结待办' },
+  { path: '/monthly-close-chat', label: '月结(聊天)' },
   { path: '/sse-test', label: 'SSE 完整测试' },
   { path: '/sse-incomplete', label: 'SSE 不完整测试' },
 ]

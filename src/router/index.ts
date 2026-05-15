@@ -26,6 +26,11 @@ const routes: RouteRecordRaw[] = [
     path: '/sse-incomplete',
     name: 'SseIncomplete',
     component: () => import('../views/SseIncomplete.vue')
+  },
+  {
+    path: '/monthly-close-chat',
+    name: 'MonthlyCloseChat',
+    component: () => import('../views/MonthlyCloseChat.vue')
   }
 ]
 
