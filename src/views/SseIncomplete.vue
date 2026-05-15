@@ -1,40 +1,56 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import StreamingMessage from '../components/StreamingMessage.vue'
 import { streamingSteps, stepLabels } from '../data/sse-test-payloads'
 
 const streamContent = ref('')
 const isStreaming = ref(false)
+const currentStep = ref(-1)
 let typingTimer: ReturnType<typeof setTimeout> | null = null
 
 const steps = stepLabels
 const isRunning = ref(false)
 
+// 当前步骤的描述
+const currentDescription = computed(() => {
+  if (currentStep.value < 0) return ''
+  return steps[currentStep.value].description
+})
+
+// pretty print 原始内容：还原转义字符，格式化 JSON
+const prettyContent = computed(() => {
+  let raw = streamContent.value
+  // 还原 JSON 字符串内的转义换行和引号
+  raw = raw
+    .replace(/\\n/g, '\n')
+    .replace(/\\t/g, '\t')
+    .replace(/\\"/g, '"')
+    .replace(/\\\\/g, '\\')
+  return raw
+})
+
 // 点击步骤 N：从 steps[0] 到 steps[N-1] 逐字符追加
 const runStep = async (stepIndex: number) => {
   if (isRunning.value) return
 
-  // 停止之前的打字动画
   if (typingTimer) {
     clearTimeout(typingTimer)
     typingTimer = null
   }
 
   isRunning.value = true
+  currentStep.value = stepIndex
   streamContent.value = ''
   isStreaming.value = true
 
-  // 收集到第 N 步为止的所有 chunks
   const chunks = streamingSteps.slice(0, stepIndex + 1)
   const fullText = chunks.join('')
 
-  // 逐字符追加，模拟流式打字效果
   let pos = 0
-  const chunkSize = 8 // 每次追加 8 个字符
+  const chunkSize = 8
 
   const type = () => {
     if (pos >= fullText.length) {
-      // 最后一步：流式结束
       if (stepIndex === streamingSteps.length - 1) {
         isStreaming.value = false
       }
@@ -59,6 +75,7 @@ const clearContent = () => {
   streamContent.value = ''
   isStreaming.value = false
   isRunning.value = false
+  currentStep.value = -1
 }
 </script>
 
@@ -77,11 +94,10 @@ const clearContent = () => {
             class="scenario-item"
             :data-testid="`scenario-item-${s.id}`"
           >
-            <div class="step-desc">{{ s.description }}</div>
             <el-button
               @click="runStep(idx)"
-              :loading="isRunning"
-              :disabled="isRunning"
+              :loading="isRunning && currentStep === idx"
+              :disabled="isRunning && currentStep !== idx"
               size="small"
               style="width: 100%; justify-content: flex-start"
               :data-testid="`run-scenario-${s.id}`"
@@ -117,9 +133,21 @@ const clearContent = () => {
           </div>
 
           <div v-else class="content-area" data-testid="content-area">
+            <!-- 当前步骤描述 -->
+            <el-alert
+              v-if="currentDescription"
+              :title="`当前阶段：${steps[currentStep].label}`"
+              :description="currentDescription"
+              type="info"
+              :closable="false"
+              show-icon
+              style="margin-bottom: 16px"
+              data-testid="step-description"
+            />
+
             <el-collapse style="margin-bottom: 16px" data-testid="raw-content-collapse">
               <el-collapse-item title="查看原始内容" name="raw" data-testid="raw-content-item">
-                <pre class="raw-content" data-testid="raw-content-text">{{ streamContent }}</pre>
+                <pre class="raw-content" data-testid="raw-content-text">{{ prettyContent }}</pre>
               </el-collapse-item>
             </el-collapse>
 
@@ -151,18 +179,15 @@ const clearContent = () => {
 .scenario-item {
   padding: 6px 0;
 }
-.step-desc {
-  font-size: 11px;
-  color: #909399;
-  margin-bottom: 4px;
-  line-height: 1.4;
-}
 .el-main {
   padding: 16px;
-  overflow-y: auto;
+  overflow-y: visible;
 }
 .output-area {
   min-height: 500px;
+}
+.output-area :deep(.el-card__body) {
+  overflow: visible;
 }
 .header-content {
   display: flex;
@@ -185,7 +210,9 @@ const clearContent = () => {
   border-radius: 4px;
   font-size: 12px;
   overflow-x: auto;
-  max-height: 200px;
+  max-height: 300px;
   overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 </style>
