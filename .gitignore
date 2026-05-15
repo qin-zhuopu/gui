@@ -33,3 +33,4 @@ playwright/.cache/
 /server/dist/
 /server/node_modules/
 .log-claude
+settings.local.json

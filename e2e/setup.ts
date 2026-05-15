@@ -17,6 +17,8 @@ const API_PORT = process.env.E2E_API_PORT || '3001'
 const API_URL = `http://${API_HOST}:${API_PORT}/api`
 
 export { DEMO_URL, API_URL, SSE_TEST_URL, SSE_INCOMPLETE_URL }
+const MONTHLY_CLOSE_URL = `${BASE_URL}/monthly-close`
+export { MONTHLY_CLOSE_URL }
 
 export const test = base.extend<{
   page: any

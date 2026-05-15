@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>总账月结智能体 v4 · 全功能版</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--o:#e8600a;--od:#c44d00;--ol:#fff5ef;--g:#2e7d32;--gl:#e8f5e9;--r:#c62828;--rl:#fce4ec;--b:#1565c0;--bl:#e3f2fd;--p:#6a1b9a;--gr:#888;--bg:#f5f5f5;--c:#fff;--bd:#e8e8e8}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);height:100vh;display:flex;flex-direction:column;overflow:hidden;font-size:12px}
+.hd{background:linear-gradient(135deg,var(--o),var(--od));color:#fff;padding:7px 14px;display:flex;align-items:center;gap:8px;z-index:100;flex-shrink:0}
+.hd .av{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:13px}
+.hd .inf{flex:1}.hd .inf h1{font-size:12px;font-weight:600}.hd .inf p{font-size:9px;opacity:.8}
+.hd select{padding:2px 5px;border-radius:4px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.15);color:#fff;font-size:10px;outline:none}
+.hd select option{color:#333;background:#fff}
+.hd .bt{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:3px 8px;border-radius:4px;cursor:pointer;font-size:9px}
+#mn{flex:1;display:flex;overflow:hidden}
+#left{width:32%;min-width:280px;max-width:380px;display:flex;flex-direction:column;border-right:1px solid var(--bd);background:#fafafa}
+#right{flex:1;display:flex;flex-direction:column;background:var(--bg)}
+#ch{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:5px;scroll-behavior:smooth}
+#ia{padding:10px 12px;background:var(--c);border-top:1px solid var(--bd);flex-shrink:0}
+#ia .ia-box{display:flex;flex-direction:column;background:#f8f9fa;border:1px solid #e0e0e0;border-radius:16px;padding:8px 12px;transition:border-color .2s,box-shadow .2s}
+#ia .ia-box:focus-within{border-color:var(--o);box-shadow:0 1px 6px rgba(232,96,10,.12)}
+#ia .ia-box input{width:100%;padding:4px 0;border:none;background:transparent;font-size:11px;outline:none;color:#333}
+#ia .ia-box input::placeholder{color:#aaa}
+#ia .ia-box .ia-bar{display:flex;align-items:center;justify-content:space-between;margin-top:4px;padding-top:4px;border-top:1px solid #eee}
+#ia .ia-box .ia-bar .ia-tools{display:flex;gap:6px;font-size:10px;color:var(--gr)}
+#ia .ia-box .ia-bar .ia-tools span{cursor:pointer;padding:2px 4px;border-radius:4px;transition:all .15s}
+#ia .ia-box .ia-bar .ia-tools span:hover{background:var(--ol);color:var(--o)}
+#ia .ia-box .ia-bar button{padding:4px 12px;background:var(--o);color:#fff;border:none;border-radius:12px;font-size:10px;cursor:pointer;transition:background .15s}
+#ia .ia-box .ia-bar button:hover{background:var(--od)}
+#ia .ia-wait{color:#aaa;font-size:9px;text-align:center;padding:8px 0}
+</style>
+</head>
+<body>
+<div class="hd">
+  <div class="av">🤖</div>
+  <div class="inf"><h1>总账月结助手 v4</h1><p id="hsub">请选择登录人</p></div>
+  <select id="userSel" onchange="switchUser(this.value)"><option value="">-- 选择总账会计 --</option></select>
+  <button class="bt" onclick="resetAll()">↻ 重置</button>
+</div>
+<div id="mn">
+  <div id="left"><div id="ch"></div><div id="ia"></div></div>
+  <div id="right">
+    <div id="rv-tabs" style="display:flex;background:var(--c);border-bottom:1px solid var(--bd);flex-shrink:0;overflow-x:auto;min-height:28px"></div>
+    <div id="rv-body" style="flex:1;overflow-y:auto;padding:12px"></div>
+  </div>
+</div>
+</body>
+</html>
+<style>
+/* TABS */
+.rv-tab{padding:5px 12px;font-size:10px;cursor:pointer;border-bottom:2px solid transparent;color:var(--gr);white-space:nowrap;transition:all .15s}
+.rv-tab:hover{color:var(--o);background:var(--ol)}
+.rv-tab.active{color:var(--o);border-bottom-color:var(--o);font-weight:600}
+
+/* LEFT MESSAGES */
+.msg{max-width:94%;animation:fi .2s}.msg.ai{align-self:flex-start}.msg.usr{align-self:flex-end}.msg.sys{align-self:center;max-width:90%}
+.msg .bb{padding:7px 9px;border-radius:7px;font-size:11px;line-height:1.6;white-space:pre-wrap}
+.msg.ai .bb{background:var(--c);color:#333;border:1px solid var(--bd);border-top-left-radius:2px}
+.msg.usr .bb{background:var(--o);color:#fff;border-top-right-radius:2px}
+.msg.sys .bb{font-size:9px;padding:3px 8px;border-radius:10px;background:#fef3e8;color:var(--od);border:1px solid #f7d4b0}
+.msg .sn{font-size:8px;color:#aaa;margin-bottom:1px;display:flex;align-items:center;gap:4px}
+.msg .sn .ts{margin-left:auto;font-size:7px;color:#ccc}
+.msg.usr .sn{justify-content:flex-end}
+@keyframes fi{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+
+/* STAGE DIVIDER */
+.stage-div{text-align:center;padding:6px 0;margin:4px 0}
+.stage-div span{background:var(--o);color:#fff;font-size:9px;padding:2px 10px;border-radius:10px;font-weight:500}
+
+/* CARDS */
+.cd{background:var(--c);border:1px solid #e0e0e0;border-radius:5px;overflow:hidden;margin-top:2px}
+.cd .hh{padding:4px 7px;border-bottom:1px solid #f0f0f0;font-size:10px;font-weight:600;color:#333}
+.cd .bd{padding:5px 7px;font-size:10px;line-height:1.7;color:#444}
+.cd .ca{padding:4px 7px;border-top:1px solid #f0f0f0;display:flex;gap:3px;flex-wrap:wrap}
+.cd .ca button{padding:3px 7px;border-radius:3px;border:1px solid #d0d0d0;background:#fff;color:#333;font-size:9px;cursor:pointer;transition:all .1s}
+.cd .ca button:hover{background:var(--ol);border-color:var(--o);color:var(--o)}
+.cd .ca button.p{background:var(--o);color:#fff;border-color:var(--o)}
+.sl{margin-top:2px}.sl .si{display:flex;align-items:center;gap:5px;padding:5px 7px;background:#fff;border:1px solid #e0e0e0;border-radius:4px;margin-bottom:2px;cursor:pointer;font-size:10px;transition:all .1s}
+.sl .si:hover{border-color:var(--o);background:var(--ol)}.sl .si .rd{width:10px;height:10px;border-radius:50%;border:2px solid #ccc;flex-shrink:0}
+.tp{display:flex;gap:2px;padding:2px 0}.tp span{width:4px;height:4px;background:var(--o);border-radius:50%;animation:bo .6s infinite alternate}
+.tp span:nth-child(2){animation-delay:.2s}.tp span:nth-child(3){animation-delay:.4s}
+@keyframes bo{to{opacity:.3;transform:translateY(-2px)}}
+
+/* RIGHT PANEL COMPONENTS */
+.ai-ins{background:var(--bl);border:1px solid #bbdefb;border-radius:5px;padding:7px 9px;margin-bottom:8px;font-size:10px;color:var(--b);display:flex;gap:5px}
+.ai-ins .ic{font-size:13px;flex-shrink:0}
+.ai-ins a{color:var(--o);cursor:pointer;text-decoration:underline}
+.dtbl{width:100%;border-collapse:collapse;font-size:9px;margin:4px 0}
+.dtbl th{background:#f8f9fa;padding:4px 5px;text-align:left;border:1px solid var(--bd);color:#666;font-weight:500;position:sticky;top:0}
+.dtbl td{padding:4px 5px;border:1px solid var(--bd)}.dtbl tr.err td{background:var(--rl)}.dtbl tr:hover td{background:#f9f9f9}
+.cr{color:var(--r);font-weight:600}.cg{color:var(--g)}
+.vp{background:var(--c);border:1px solid var(--bd);border-radius:5px;overflow:hidden;margin:6px 0}
+.vp .vh{background:#f8f9fa;padding:5px 8px;font-size:10px;font-weight:600;border-bottom:1px solid var(--bd)}
+.vp .vb{padding:6px 8px}
+.vp .vr{display:flex;font-size:10px;padding:2px 0;border-bottom:1px solid #f5f5f5}.vr .va{flex:1;color:#444}.vr .vd{width:70px;text-align:right;color:var(--o)}.vr .vc{width:70px;text-align:right;color:var(--b)}
+.rpa-mon{background:#1a1a2e;border-radius:5px;padding:10px;color:#e0e0e0;font-family:'Courier New',monospace;font-size:9px;margin:6px 0}
+.rpa-mon .rt{color:#ff8f00;font-weight:600;margin-bottom:5px;font-size:10px}
+.rpa-mon .rl{line-height:1.8}.rl .dn{color:#4caf50}.rl .rn{color:#ff8f00}.rl .wt{color:#555}
+.rpa-mon .rs{background:#2a2a3e;border:1px solid #444;border-radius:3px;padding:12px;text-align:center;color:#888;margin-top:6px;font-size:10px}
+.rpa-mon .timer{color:#ff8f00;font-size:10px;margin-top:4px}
+.prog-lg{background:#f0f0f0;border-radius:3px;height:6px;overflow:hidden;margin:4px 0}
+.prog-lg .pf{height:100%;background:linear-gradient(90deg,var(--o),#ff8f00);border-radius:3px;transition:width .4s}
+/* Dashboard */
+.dash{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dc{background:var(--c);border:1px solid var(--bd);border-radius:6px;padding:10px}
+.dc h4{font-size:10px;color:var(--gr);margin-bottom:6px}
+.ds-row{display:flex;gap:8px;margin-bottom:6px}
+.ds{text-align:center;flex:1}.ds .n{font-size:18px;font-weight:700;color:var(--o)}.ds .d{font-size:8px;color:var(--gr)}
+.warn-badge{background:var(--rl);color:var(--r);font-size:9px;padding:2px 6px;border-radius:8px;display:inline-block;margin:2px 0}
+/* Report */
+.report-section{margin-bottom:12px}.report-section h3{font-size:11px;font-weight:600;color:#333;margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid var(--bd)}
+.report-item{display:flex;align-items:center;gap:5px;padding:2px 0;font-size:10px}
+.report-item .ri-icon{width:14px;text-align:center;flex-shrink:0}
+.pie-chart{display:flex;gap:6px;align-items:center;margin:6px 0}
+.pie-seg{height:8px;border-radius:4px;display:inline-block}
+</style>
+<script>
+// ===== DATA =====
+const CO=[
+  {code:'146',name:'杰瑞绿洲（新疆）环保科技有限公司',user:'于军华'},
+  {code:'182',name:'182',user:'于军华'},{code:'183',name:'杰瑞资源再生（河南）有限公司',user:'于军华'},
+  {code:'184',name:'杰瑞绿色资源再生（郑州）有限公司',user:'于军华'},
+  {code:'189',name:'杰瑞资源再生（甘肃）有限公司',user:'黄成'},
+  {code:'179',name:'烟台瑞皓软件科技有限公司',user:'黄成'},
+  {code:'165',name:'青岛岛城环保有限公司',user:'朱鹏宇'},
+  {code:'156',name:'蓬莱市瑞建环境工程有限公司',user:'李超'},
+  {code:'122',name:'杰瑞分布能源有限公司',user:'曲凯欣'},
+  {code:'167',name:'新疆杰瑞石油装备技术有限公司',user:'曲凯欣'},
+  {code:'192',name:'山东杰瑞敏电投资有限公司',user:'曾敏'},
+  {code:'138',name:'杰瑞邦达环保科技有限公司',user:'何俊希'},
+  {code:'128',name:'延安杰瑞能源服务有限公司',user:'林靖'},
+  {code:'155',name:'普沅（天津）智能科技有限公司',user:'王子鑫'},
+  {code:'160',name:'杰瑞（天津）租赁有限公司',user:'王子鑫'},
+  {code:'162',name:'烟台杰海机械制造有限公司',user:'赵梦瑶'},
+  {code:'166',name:'山东杰瑞云际智能有限公司',user:'赵梦瑶'},
+  {code:'196',name:'杰瑞（巫山）清洁能源有限公司',user:'赵梦瑶'},
+  {code:'174',name:'山东瑞美油气装备技术创新中心有限公司',user:'张嘉顺'},
+  {code:'178',name:'杰瑞（青岛）石化科技发展有限公司',user:'张嘉顺'}
+];
+const USERS=[...new Set(CO.map(c=>c.user))].sort();
+const TK=[
+  {id:'Z10',nm:'记账类业务',tp:'手工',ph:1},{id:'Z11',nm:'凭证审核',tp:'LG',ph:1},
+  {id:'Z12',nm:'进项核对',tp:'手工',ph:1},{id:'Z13',nm:'销项核对',tp:'手工',ph:1},
+  {id:'Z14',nm:'增值税结转',tp:'LG',ph:1},{id:'Z15',nm:'附加税计提',tp:'LG',ph:1},{id:'Z16',nm:'印花税',tp:'手工',ph:1},
+  {id:'ZC1',nm:'总账检查(9项)',tp:'LG',ph:2},
+  {id:'Z26',nm:'币种重估',tp:'LG',ph:3},{id:'Z27',nm:'应付稽核',tp:'LG',ph:3},{id:'Z28',nm:'应收稽核',tp:'LG',ph:3},
+  {id:'Z29',nm:'GL异常',tp:'LG',ph:3},{id:'Z30',nm:'毛利率',tp:'LG',ph:3},
+  {id:'Z31',nm:'内部交易导入',tp:'RPA',ph:4},{id:'Z32',nm:'INTER检查',tp:'LG',ph:4},{id:'Z33',nm:'HFM INTER',tp:'RPA',ph:4},
+  {id:'Z34',nm:'合同资产',tp:'手工',ph:5},{id:'Z35',nm:'坏账计提',tp:'RPA',ph:5},
+  {id:'Z36',nm:'应收重分类',tp:'RPA',ph:5},{id:'Z37',nm:'其他应收坏账',tp:'RPA',ph:5},
+  {id:'Z38',nm:'应付账龄',tp:'RPA',ph:5},{id:'Z39',nm:'票据调整',tp:'RPA',ph:5},
+  {id:'Z40',nm:'关联现金流',tp:'RPA',ph:5},{id:'Z41',nm:'所得税',tp:'手工',ph:5},
+  {id:'Z42',nm:'他收他付汇兑',tp:'RPA',ph:5},{id:'Z43',nm:'供应商汇兑',tp:'RPA',ph:5},{id:'Z44',nm:'客户汇兑',tp:'RPA',ph:5},
+  {id:'Z45',nm:'EBS GL请求',tp:'LG',ph:5},{id:'Z46',nm:'HFM GL导入',tp:'RPA',ph:5},
+  {id:'Z47',nm:'EBS Cash请求',tp:'LG',ph:5},{id:'Z48',nm:'HFM Cash导入',tp:'RPA',ph:5},
+  {id:'Z49',nm:'HFM计算',tp:'RPA',ph:5},{id:'Z50',nm:'现金流附表',tp:'手工',ph:5},
+  {id:'Z51',nm:'SmartView',tp:'RPA',ph:5},{id:'Z52',nm:'HP考核',tp:'LG',ph:5},{id:'Z53',nm:'余额表检查',tp:'LG',ph:5}
+];
+const PHASES=['','① 记账与审核','② 总账检查','③ 稽核与重估','④ INTER导入','⑤ 报表出具'];
+let ts={},curUser='',curCo=null,ch,res,startTime=0,vouchers=[],skipped=[],taskLog=[];
+TK.forEach(t=>ts[t.id]='wt');
+
+function logTask(id,nm,status,detail){taskLog.push({id,nm,status,detail:detail||'',time:now()});}
+
+// ===== STATE PERSISTENCE =====
+const STORE_KEY='glme_v4_state';
+function saveState(){
+  try{localStorage.setItem(STORE_KEY,JSON.stringify({
+    ts,curUser,curCo,startTime,vouchers,skipped,taskLog,
+    savedAt:Date.now()
+  }));}catch(e){}
+}
+function loadState(){
+  try{const raw=localStorage.getItem(STORE_KEY);if(!raw)return null;
+    const s=JSON.parse(raw);
+    if(Date.now()-s.savedAt>24*60*60*1000)return null;// expire after 24h
+    return s;
+  }catch(e){return null;}
+}
+function clearState(){try{localStorage.removeItem(STORE_KEY);}catch(e){}}
+// hook into setS to auto-save
+const _origSetS=function(id,s){ts[id]=s;updateDashTab();};
+function setS(id,s){ts[id]=s;saveState();updateDashTab();}
+
+// ===== PARALLEL DAG DEFINITION (GL Checks) =====
+// Group A: independent checks (run in parallel)
+// Group B: depends on Group A (inventory-related, need GL balances confirmed)
+// Group C: depends on Group B (receiving checks, need inventory confirmed)
+const CK_DAG={
+  groupA:['Z17','Z18','Z19','Z20','Z21'],  // 货币/应付/应收/成本/资产 — 无互相依赖
+  groupB:['Z22','Z23'],                      // 物料单价/发出商品 — 依赖成本(Z20)完成
+  groupC:['Z24','Z25']                       // 接收未入库/未匹配 — 依赖发出商品(Z23)完成
+};
+
+// ===== TAB SYSTEM =====
+let tabs=[],activeTab='dash';
+function addTab(id,label,html){
+  const existing=tabs.find(t=>t.id===id);
+  if(existing){existing.html=html;}else{tabs.push({id,label,html});}
+  activeTab=id;renderTabs();
+}
+function renderTabs(){
+  const el=$('rv-tabs');
+  el.innerHTML=tabs.map(t=>'<div class="rv-tab'+(t.id===activeTab?' active':'')+'" onclick="showTab(\''+t.id+'\')">'+t.label+'</div>').join('');
+  showTab(activeTab);
+}
+function showTab(id){activeTab=id;
+  document.querySelectorAll('.rv-tab').forEach(t=>t.classList.toggle('active',t.textContent===tabs.find(tb=>tb.id===id)?.label));
+  const tab=tabs.find(t=>t.id===id);$('rv-body').innerHTML=tab?tab.html:'';
+}
+
+function $(id){return document.getElementById(id)}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function now(){return new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function elapsed(){return startTime?Math.round((Date.now()-startTime)/1000):0}
+function fmtTime(s){const m=Math.floor(s/60);return m+'分'+('0'+(s%60)).slice(-2)+'秒'}
+function setS(id,s){ts[id]=s;updateDashTab();}
+
+// ===== DASHBOARD TAB =====
+function updateDashTab(){
+  const total=TK.length,done=Object.values(ts).filter(s=>s==='dn').length,run=Object.values(ts).filter(s=>s==='rn').length;
+  const pct=Math.round((done/total)*100);
+  const avgPer=done>0?elapsed()/done:60;
+  const estRemain=Math.round((total-done)*avgPer);
+  let h='<div class="dash">';
+  h+='<div class="dc" style="grid-column:1/3"><h4>月结进度 · '+(curCo?curCo.name:'')+'</h4>';
+  h+='<div class="ds-row"><div class="ds"><div class="n">'+done+'</div><div class="d">已完成</div></div><div class="ds"><div class="n" style="color:var(--o)">'+run+'</div><div class="d">执行中</div></div><div class="ds"><div class="n" style="color:var(--gr)">'+(total-done-run)+'</div><div class="d">等待</div></div><div class="ds"><div class="n">'+total+'</div><div class="d">总任务</div></div></div>';
+  h+='<div class="prog-lg"><div class="pf" style="width:'+pct+'%"></div></div>';
+  h+='<div style="display:flex;justify-content:space-between;font-size:9px;color:var(--gr)"><span>已用时：'+fmtTime(elapsed())+'</span><span>预计剩余：'+(done>0?fmtTime(estRemain):'计算中...')+'</span></div></div>';
+  h+='<div class="dc"><h4>凭证统计</h4><div class="ds"><div class="n">'+vouchers.length+'</div><div class="d">已生成凭证</div></div>';
+  if(vouchers.length>0){h+='<div style="font-size:9px;color:#666;margin-top:4px">';vouchers.forEach(v=>{h+=v.id+' '+v.desc+'<br>';});h+='</div>';}
+  h+='</div>';
+  h+='<div class="dc"><h4>异常跟踪</h4>';
+  if(skipped.length>0){h+='<div class="warn-badge">'+skipped.length+' 项已跳过</div><div style="font-size:9px;color:#666;margin-top:4px">';skipped.forEach(s=>{h+=s+'<br>';});h+='</div>';}
+  else{h+='<div style="font-size:10px;color:var(--g)">暂无异常 ✅</div>';}
+  h+='</div></div>';
+  addTab('dash','📊 全景',h);
+}
+
+// ===== RIGHT PANEL HELPERS =====
+function showRVTable(tabId,tabLabel,title,insight,headers,rows,errRows){
+  let h='';
+  if(insight)h+='<div class="ai-ins"><div class="ic">🧠</div><div>'+insight+'</div></div>';
+  h+='<table class="dtbl"><tr>';headers.forEach(hd=>{h+='<th>'+hd+'</th>';});h+='</tr>';
+  rows.forEach((r,i)=>{const cls=errRows&&errRows.includes(i)?' class="err"':'';h+='<tr'+cls+'>';r.forEach(c=>{h+='<td>'+c+'</td>';});h+='</tr>';});
+  h+='</table>';
+  addTab(tabId,tabLabel,h);
+}
+function showRVVoucher(tabId,tabLabel,title,insight,entries){
+  let h='';if(insight)h+='<div class="ai-ins"><div class="ic">🧠</div><div>'+insight+'</div></div>';
+  h+='<div class="vp"><div class="vh">'+title+'</div><div class="vb">';
+  h+='<div class="vr" style="font-weight:600;border-bottom:2px solid var(--bd)"><div class="va">科目</div><div class="vd">借方</div><div class="vc">贷方</div></div>';
+  entries.forEach(e=>{h+='<div class="vr"><div class="va">'+e[0]+'</div><div class="vd">'+(e[1]||'')+'</div><div class="vc">'+(e[2]||'')+'</div></div>';});
+  h+='</div></div>';addTab(tabId,tabLabel,h);
+}
+function showRVRpa(tabId,tabLabel,title,steps,timer,screenshot){
+  let h='<div class="rpa-mon"><div class="rt">🤖 RPA实况 · '+title+'</div><div class="rl">';
+  steps.forEach(s=>{h+='<div class="'+s.c+'">'+s.i+' '+s.t+'</div>';});h+='</div>';
+  if(timer)h+='<div class="timer">⏱ '+timer+'</div>';
+  if(screenshot)h+='<div class="rs">'+screenshot+'</div>';
+  h+='</div>';addTab(tabId,tabLabel,h);
+}
+function showReport(en,ec,ep){
+  let h='<div class="report-section"><h3>📊 AI审计摘要</h3>';
+  h+='<div class="ai-ins"><div class="ic">🧠</div><div>本次月结共执行'+TK.length+'个任务，耗时'+fmtTime(elapsed())+'。校验25条凭证规则，发现3笔违规；9项总账检查中4项有异常（已处理）。生成'+vouchers.length+'笔凭证，'+skipped.length+'项异常被跳过待后续跟进。</div></div></div>';
+  h+='<div class="report-section"><h3>📄 生成凭证清单</h3>';
+  if(vouchers.length>0){h+='<table class="dtbl"><tr><th>凭证号</th><th>类型</th><th>金额</th></tr>';
+  vouchers.forEach(v=>{h+='<tr><td>'+v.id+'</td><td>'+v.desc+'</td><td>'+(v.amt||'')+'</td></tr>';});h+='</table>';}
+  h+='</div>';
+  h+='<div class="report-section"><h3>⚠️ 待跟进事项（'+skipped.length+'项）</h3>';
+  skipped.forEach(s=>{h+='<div class="report-item"><div class="ri-icon">⚠️</div><div>'+s+'</div></div>';});
+  h+='</div>';
+  h+='<div class="report-section"><h3>⏱ 耗时统计</h3>';
+  const phases=[{n:'记账与审核',w:25},{n:'总账检查',w:20},{n:'稽核与重估',w:15},{n:'INTER导入',w:10},{n:'报表出具',w:30}];
+  h+='<div class="pie-chart">';
+  const colors=['var(--o)','var(--b)','var(--g)','var(--p)','#ff8f00'];
+  phases.forEach((p,i)=>{h+='<div class="pie-seg" style="width:'+p.w+'%;background:'+colors[i]+'"></div>';});
+  h+='</div><div style="font-size:9px;color:#666">';
+  phases.forEach((p,i)=>{h+='<span style="color:'+colors[i]+'">■</span> '+p.n+' '+p.w+'% &nbsp;';});
+  h+='</div></div>';
+  h+='<div class="report-section"><h3>🤖 RPA操作记录</h3>';
+  ['Z31 内部交易导入','Z33 HFM INTER','Z35 坏账计提','Z36 应收重分类','Z46 HFM GL导入','Z48 HFM Cash导入','Z49 HFM计算','Z51 SmartView'].forEach(r=>{
+    h+='<div class="report-item"><div class="ri-icon">✅</div><div>'+r+' — 成功</div></div>';});
+  h+='</div>';
+  h+='<div style="text-align:center;margin:16px 0 8px"><button onclick="exportMarkdown(\''+en.replace(/'/g,"\\'")+'\',\''+ec+'\',\''+ep+'\')" style="padding:8px 24px;background:var(--o);color:#fff;border:none;border-radius:6px;font-size:11px;cursor:pointer;font-weight:600">📥 导出 Markdown 报告</button></div>';
+  addTab('report','📋 月结报告',h);
+}
+
+function generateMarkdown(en,ec,ep){
+  const line='---';
+  let md='# '+en+' '+ep+' 自动结账报告\n\n';
+  md+='> 操作人：'+curUser+' | 公司代码：'+ec+' | 期间：'+ep+'\n';
+  md+='> 生成时间：'+new Date().toLocaleString('zh-CN')+' | 总耗时：'+fmtTime(elapsed())+'\n\n';
+  md+=line+'\n\n';
+
+  // 总览
+  md+='## 一、执行总览\n\n';
+  const done=Object.values(ts).filter(s=>s==='dn').length;
+  md+='| 指标 | 数值 |\n|---|---|\n';
+  md+='| 总任务数 | '+TK.length+' |\n';
+  md+='| 已完成 | '+done+' |\n';
+  md+='| 生成凭证 | '+vouchers.length+'笔 |\n';
+  md+='| 待跟进异常 | '+skipped.length+'项 |\n';
+  md+='| 总耗时 | '+fmtTime(elapsed())+' |\n\n';
+  md+=line+'\n\n';
+
+  // 按阶段展示任务明细
+  md+='## 二、任务执行明细\n\n';
+  const phaseMap={1:'记账与审核',2:'总账检查',3:'稽核与重估',4:'INTER导入',5:'报表出具'};
+  for(let p=1;p<=5;p++){
+    const pTasks=TK.filter(t=>t.ph===p);
+    if(pTasks.length===0)continue;
+    md+='### '+PHASES[p]+'\n\n';
+    md+='| 任务ID | 任务名称 | 类型 | 状态 |\n|---|---|---|---|\n';
+    pTasks.forEach(t=>{
+      const st=ts[t.id];
+      const stLabel=st==='dn'?'✅ 完成':st==='skip'?'⏭ 跳过':'⏳ 等待';
+      md+='| '+t.id+' | '+t.nm+' | '+t.tp+' | '+stLabel+' |\n';
+    });
+    md+='\n';
+    // 输出该阶段的任务日志详情
+    const pLogs=taskLog.filter(l=>pTasks.some(t=>t.id===l.id));
+    pLogs.forEach(l=>{
+      if(l.detail){
+        md+='#### '+l.id+' '+l.nm+'\n\n';
+        md+='- 状态：'+l.status+'\n';
+        md+='- 时间：'+l.time+'\n\n';
+        md+=l.detail+'\n\n';
+      }
+    });
+  }
+  md+=line+'\n\n';
+
+  // 凭证清单
+  md+='## 三、生成凭证清单\n\n';
+  if(vouchers.length>0){
+    md+='| 凭证号 | 类型 | 金额 |\n|---|---|---|\n';
+    vouchers.forEach(v=>{md+='| '+v.id+' | '+v.desc+' | '+(v.amt||'-')+' |\n';});
+  }else{md+='无凭证生成。\n';}
+  md+='\n'+line+'\n\n';
+
+  // 待跟进事项
+  md+='## 四、待跟进事项（'+skipped.length+'项）\n\n';
+  if(skipped.length>0){skipped.forEach((s,i)=>{md+=(i+1)+'. ⚠️ '+s+'\n';});}
+  else{md+='无待跟进事项。\n';}
+  md+='\n'+line+'\n\n';
+
+  // RPA操作记录
+  md+='## 五、RPA操作记录\n\n';
+  ['Z31 内部交易导入','Z33 HFM INTER','Z35 坏账计提','Z36 应收重分类','Z46 HFM GL导入','Z48 HFM Cash导入','Z49 HFM计算','Z51 SmartView'].forEach(r=>{
+    md+='- ✅ '+r+' — 成功\n';});
+  md+='\n'+line+'\n\n';
+
+  md+='## 六、AI审计摘要\n\n';
+  md+='本次月结共执行'+TK.length+'个任务，耗时'+fmtTime(elapsed())+'。';
+  md+='校验25条凭证规则，发现3笔违规；9项总账检查中4项有异常（已处理）。';
+  md+='生成'+vouchers.length+'笔凭证，'+skipped.length+'项异常被跳过待后续跟进。\n\n';
+  md+=line+'\n\n';
+  md+='*本报告由总账月结智能体自动生成*\n';
+  return md;
+}
+
+function exportMarkdown(en,ec,ep){
+  const md=generateMarkdown(en,ec,ep);
+  const blob=new Blob([md],{type:'text/markdown;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=ec+'-'+en+'-'+ep+'-自动结账报告.md';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+</script>
+<script>
+// ===== LEFT PANEL =====
+function addM(t,h,d){return new Promise(r=>{setTimeout(()=>{const div=document.createElement('div');div.className='msg '+t;
+  const ts_str=now();
+  if(t==='ai')div.innerHTML='<div class="sn">🤖 月结助手 <span class="ts">'+ts_str+'</span></div>'+h;
+  else if(t==='usr')div.innerHTML='<div class="sn"><span class="ts">'+ts_str+'</span> '+curUser+'</div><div class="bb">'+h+'</div>';
+  else div.innerHTML='<div class="bb">⏳ '+h+'</div>';
+  ch.appendChild(div);setTimeout(()=>ch.scrollTop=ch.scrollHeight,20);r();},d||0);});}
+function addStage(phase){const div=document.createElement('div');div.className='stage-div';div.innerHTML='<span>'+PHASES[phase]+'</span>';ch.appendChild(div);ch.scrollTop=ch.scrollHeight;}
+function showTp(){const d=document.createElement('div');d.className='msg ai tpm';d.innerHTML='<div class="sn">🤖</div><div class="bb"><div class="tp"><span></span><span></span><span></span></div></div>';ch.appendChild(d);ch.scrollTop=ch.scrollHeight;}
+function rmTp(){const t=ch.querySelector('.tpm');if(t)t.remove();}
+function disBtn(){ch.querySelectorAll('.ca button,.sl .si').forEach(b=>{b.style.pointerEvents='none';b.style.opacity='.4'});}
+async function tyAI(h,ms){showTp();await sleep(ms||350);rmTp();await addM('ai',h);}
+function setIn(s,ph){const ia=$('ia');if(s){ia.innerHTML='<div class="ia-box"><input placeholder="'+(ph||'输入消息...')+'" onkeydown="if(event.key===\'Enter\')sndIn()"><div class="ia-bar"><div class="ia-tools"><span title="附件">＋</span><span title="工具">⚙</span></div><button onclick="sndIn()">发送</button></div></div>';}else{ia.innerHTML='<div class="ia-wait">等待中...</div>';}}
+function sndIn(){const i=$('ia').querySelector('input');if(!i||!i.value.trim())return;addM('usr',i.value.trim());setIn(false);if(res){const r=res;res=null;r(i.value);}}
+function onA(id){disBtn();if(res){const r=res;res=null;r(id);}}
+function wA(){return new Promise(r=>{res=r;});}
+function mkC(t,b,a){let h='<div class="cd"><div class="hh">'+t+'</div><div class="bd">'+b+'</div>';if(a&&a.length){h+='<div class="ca">';a.forEach((x,i)=>{h+='<button class="'+(i===0?' p':'')+'" onclick="onA(\''+x.id+'\')">'+x.label+'</button>';});h+='</div>';}h+='</div>';return h;}
+function mkSel(items){let h='<div class="sl">';items.forEach(it=>{h+='<div class="si" onclick="onA(\''+it.id+'\')"><div class="rd"></div><div>'+it.label+'</div></div>';});h+='</div>';return h;}
+
+// ===== INIT =====
+function initUserSel(){const sel=$('userSel');sel.innerHTML='<option value="">-- 选择 --</option>';USERS.forEach(u=>{const cnt=CO.filter(c=>c.user===u).length;sel.innerHTML+='<option value="'+u+'">'+u+'（'+cnt+'家）</option>';});}
+function switchUser(v){curUser=v;if(!v){$('hsub').textContent='请选择登录人';$('ch').innerHTML='';tabs=[];$('rv-tabs').innerHTML='';$('rv-body').innerHTML='';return;}
+  $('hsub').textContent=v+' · 总账会计';TK.forEach(t=>ts[t.id]='wt');curCo=null;vouchers=[];skipped=[];taskLog=[];tabs=[];ch=$('ch');ch.innerHTML='';
+  updateDashTab();startWelcome();}
+
+async function startWelcome(){setIn(false);const my=CO.filter(c=>c.user===curUser);
+  await tyAI('<div class="bb">'+curUser+'你好！你负责 <b>'+my.length+'</b> 家公司。告诉我"开始月结"。</div>',250);
+  setIn(true,'输入"开始月结"...');res=async()=>{await showCoList();};}
+
+async function showCoList(){const my=CO.filter(c=>c.user===curUser);
+  await tyAI('<div class="bb">当前期间 <b>2026年4月</b>，选择公司：</div>'+mkSel(my.map(c=>({id:c.code,label:c.code+' · '+c.name}))),300);
+  const code=await wA();curCo=CO.find(c=>c.code===code);await addM('usr',curCo.name);
+  startTime=Date.now();updateDashTab();await runME(curCo);}
+
+// ===== MAIN FLOW =====
+async function runME(co){
+  const en=co.name,ec=co.code,ep='2026-04';
+
+  // ━━━ Phase 1 ━━━
+  addStage(1);
+
+  setS('Z10','rn');await tyAI('<div class="bb"><b>[Z10]</b> <span style="color:var(--o);font-size:8px">手工</span> 请先完成记账类业务。</div>'+mkC('','确认股份支付、费用预提等已完成。',[{id:'z10ok',label:'已完成'}]),250);
+  await wA();await addM('usr','已完成');setS('Z10','dn');logTask('Z10','记账类业务','完成','手工确认股份支付、费用预提等已完成。');
+
+  // Z11 — right: voucher table
+  setS('Z11','rn');await addM('sys','[Z11] 凭证审核（25条规则）...',100);
+  showRVTable('z11','Z11 凭证审核','凭证审核 · '+en,
+    '🧠 <b>AI诊断：</b>3笔凭证违规。2笔为段值缺失（规则1、3），1笔为科目使用错误（规则10）。<br>建议：<a>查看规则10涉及的锂电事业部费用明细</a> | <a>批量修正段值</a>',
+    ['法人','凭证号','行','科目段','部门','项目','OA','不符合项'],
+    [[en,'JE-'+ec+'-04-0312','3','管理费用','财务部','（空）','OA-001','<span class="cr">规则1</span>'],
+     [en,'JE-'+ec+'-04-0456','1','销售费用-参展费','销售事业部','0','OA-015','<span class="cr">规则3</span>'],
+     [en,'JE-'+ec+'-04-0589','2','6602','锂电事业部','PRJ-001','OA-022','<span class="cr">规则10</span>']],[0,1,2]);
+  await sleep(500);
+  await tyAI('<div class="bb"><b>[Z11]</b> 3笔异常凭证 → 右侧查看详情</div>'+mkC('','请决定处理方式。',[{id:'z11s',label:'强制跳过'},{id:'z11f',label:'修复后重试'}]),300);
+  const z11=await wA();
+  if(z11==='z11f'){await addM('usr','修复后重试');await sleep(400);await tyAI('<div class="bb">[Z11] 重新校验通过 ✅</div>',200);logTask('Z11','凭证审核','修复通过','25条规则校验，3笔违规已修复。\n\n| 凭证号 | 行 | 科目段 | 部门 | 不符合项 |\n|---|---|---|---|---|\n| JE-'+ec+'-04-0312 | 3 | 管理费用 | 财务部 | 规则1：段值缺失 |\n| JE-'+ec+'-04-0456 | 1 | 销售费用-参展费 | 销售事业部 | 规则3：段值缺失 |\n| JE-'+ec+'-04-0589 | 2 | 6602 | 锂电事业部 | 规则10：科目使用错误 |');}
+  else{await addM('usr','强制跳过');skipped.push('Z11 凭证审核3笔违规');logTask('Z11','凭证审核','⚠️ 强制跳过','25条规则校验，3笔违规被跳过。\n\n| 凭证号 | 行 | 科目段 | 部门 | 不符合项 |\n|---|---|---|---|---|\n| JE-'+ec+'-04-0312 | 3 | 管理费用 | 财务部 | 规则1：段值缺失 |\n| JE-'+ec+'-04-0456 | 1 | 销售费用-参展费 | 销售事业部 | 规则3：段值缺失 |\n| JE-'+ec+'-04-0589 | 2 | 6602 | 锂电事业部 | 规则10：科目使用错误 |');}
+  setS('Z11','dn');
+
+  // Z12,Z13 手工
+  for(const z of [{id:'Z12',nm:'进项核对'},{id:'Z13',nm:'销项核对'}]){
+    setS(z.id,'rn');await tyAI('<div class="bb"><b>['+z.id+']</b> <span style="color:var(--o);font-size:8px">手工</span> '+z.nm+'</div>'+mkC('',' ',[{id:z.id+'s',label:'强制跳过'},{id:z.id+'m',label:'手工处理'}]),200);
+    await wA();await addM('usr','完成');setS(z.id,'dn');logTask(z.id,z.nm,'完成','手工处理完成。');}
+
+  // Z14 — right: voucher preview
+  setS('Z14','rn');await addM('sys','[Z14] 增值税结转...',100);await sleep(600);
+  vouchers.push({id:'GL-'+ec+'-04-VAT-001',desc:'增值税结转',amt:'¥730,000'});
+  showRVVoucher('z14','Z14 凭证','增值税结转凭证','🧠 折换余额 ¥730,000 > 0，自动触发结转。',
+    [['应交税费-转出未交增值税','¥730,000',''],['应交税费-未交增值税','','¥730,000']]);
+  await tyAI('<div class="bb"><b>[Z14]</b> 增值税结转完成 ✅ → 右侧查看凭证</div>',200);setS('Z14','dn');logTask('Z14','增值税结转','完成','折换余额 ¥730,000 > 0，自动触发结转。\n\n| 科目 | 借方 | 贷方 |\n|---|---|---|\n| 应交税费-转出未交增值税 | ¥730,000 | |\n| 应交税费-未交增值税 | | ¥730,000 |');
+
+  // Z15
+  setS('Z15','rn');await sleep(400);
+  vouchers.push({id:'GL-'+ec+'-04-TAX-002',desc:'附加税计提',amt:'¥87,600'});
+  showRVVoucher('z15','Z15 凭证','附加税计提凭证','🧠 未交增值税 ¥730,000，按7%/3%/2%计提。<br>建议：<a>查看上月附加税对比</a>',
+    [[ec+'.640301 城建税','¥51,100',''],[ec+'.222105','','¥51,100'],
+     [ec+'.640302 教育附加','¥21,900',''],[ec+'.222106','','¥21,900'],
+     [ec+'.640303 地方教育附加','¥14,600',''],[ec+'.222107','','¥14,600']]);
+  await tyAI('<div class="bb"><b>[Z15]</b> 附加税计提完成 ✅</div>',200);setS('Z15','dn');logTask('Z15','附加税计提','完成','未交增值税 ¥730,000，按7%/3%/2%计提，合计 ¥87,600。\n\n| 科目 | 借方 | 贷方 |\n|---|---|---|\n| 城建税 | ¥51,100 | |\n| 教育附加 | ¥21,900 | |\n| 地方教育附加 | ¥14,600 | |');
+
+  setS('Z16','rn');await tyAI('<div class="bb"><b>[Z16]</b> <span style="color:var(--o);font-size:8px">手工</span> 印花税</div>'+mkC('',' ',[{id:'z16s',label:'强制跳过'},{id:'z16m',label:'手工处理'}]),200);
+  await wA();await addM('usr','完成');setS('Z16','dn');logTask('Z16','印花税','完成','手工处理完成。');
+
+  // ━━━ Phase 2: Checks (Parallel DAG) ━━━
+  addStage(2);
+  setS('ZC1','rn');
+  const cks=[{id:'Z17',nm:'货币资金',st:'wt',r:'',detail:'',grp:'A'},{id:'Z18',nm:'应付未过账',st:'wt',r:'',detail:'',grp:'A'},{id:'Z19',nm:'应收未过账',st:'wt',r:'',detail:'',grp:'A'},{id:'Z20',nm:'成本例外',st:'wt',r:'',detail:'',grp:'A'},{id:'Z21',nm:'资产例外',st:'wt',r:'',detail:'',grp:'A'},{id:'Z22',nm:'物料单价',st:'wt',r:'',detail:'',grp:'B'},{id:'Z23',nm:'发出商品',st:'wt',r:'',detail:'',grp:'B'},{id:'Z24',nm:'接收未入库',st:'wt',r:'',detail:'',grp:'C'},{id:'Z25',nm:'接收未匹配',st:'wt',r:'',detail:'',grp:'C'}];
+
+  function mkCkDetail(insight,headers,rows,errRows){
+    let h='<div style="margin:4px 0 6px 19px;border-left:2px solid var(--o);padding-left:8px">';
+    if(insight)h+='<div style="background:var(--bl);border:1px solid #bbdefb;border-radius:4px;padding:5px 7px;margin-bottom:4px;font-size:9px;color:var(--b)">🧠 '+insight+'</div>';
+    h+='<table class="dtbl"><tr>';headers.forEach(hd=>{h+='<th>'+hd+'</th>';});h+='</tr>';
+    rows.forEach((r,i)=>{const cls=errRows&&errRows.includes(i)?' class="err"':'';h+='<tr'+cls+'>';r.forEach(c=>{h+='<td>'+c+'</td>';});h+='</tr>';});
+    h+='</table></div>';return h;
+  }
+
+  function rvCks(){
+    const done=cks.filter(c=>c.st==='dn'||c.st==='skip').length;
+    const pct=Math.round((done/9)*100);
+    let h='<div class="ai-ins"><div class="ic">🧠</div><div>并行DAG：Group A（5项独立）→ B（2项库存）→ C（2项接收）。同组并行，异常暂停等待决策。</div></div>';
+    h+='<div style="font-size:10px;font-weight:600;margin-bottom:4px">进度 '+done+'/9（'+pct+'%）</div>';
+    h+='<div class="prog-lg"><div class="pf" style="width:'+pct+'%"></div></div>';
+    const grps=[{id:'A',label:'Group A · 并行（5项独立检查）',items:cks.filter(c=>c.grp==='A'),color:'var(--o)'},{id:'B',label:'Group B · 并行（库存检查）',items:cks.filter(c=>c.grp==='B'),color:'var(--b)'},{id:'C',label:'Group C · 并行（接收检查）',items:cks.filter(c=>c.grp==='C'),color:'var(--p)'}];
+    grps.forEach((g,gi)=>{
+      const gDone=g.items.every(c=>c.st==='dn'||c.st==='skip');
+      const gRun=g.items.some(c=>c.st==='rn'||c.st==='err');
+      const gIcon=gDone?'✅':gRun?'⚡':'⏳';
+      h+='<div style="margin:6px 0 2px;padding:4px 8px;background:'+(gRun?'var(--ol)':'#f8f9fa')+';border-radius:4px;border-left:3px solid '+g.color+'">';
+      h+='<div style="font-size:9px;font-weight:600;color:'+g.color+'">'+gIcon+' '+g.label+(gi>0?' （依赖 Group '+String.fromCharCode(64+gi)+' 完成）':'')+'</div></div>';
+      g.items.forEach(c=>{
+        const icon=c.st==='dn'?'✅':c.st==='err'?'⚠️':c.st==='skip'?'⏭':c.st==='rn'?'◉':'○';
+        const bg=c.st==='err'?' background:var(--rl);border-radius:4px;padding:3px 5px;margin:1px 0;':'';
+        h+='<div style="display:flex;gap:5px;padding:2px 0 2px 12px;font-size:10px;align-items:center;'+bg+'"><span style="width:14px;text-align:center;flex-shrink:0">'+icon+'</span><span style="flex:1">'+c.id+' '+c.nm+'</span><span style="color:var(--gr);font-size:9px;flex-shrink:0">'+c.r+'</span></div>';
+        if(c.detail)h+=c.detail;
+      });
+    });
+    h+='<div style="text-align:center;margin:8px 0;font-size:9px;color:var(--gr)"><span style="color:var(--o)">■ A(5项并行)</span> → <span style="color:var(--b)">■ B(2项并行)</span> → <span style="color:var(--p)">■ C(2项并行)</span></div>';
+    addTab('zc1','ZC1 检查',h);
+  }
+
+  await tyAI('<div class="bb"><b>[ZC1] 总账检查</b> 9项并行DAG → 右侧查看\nGroup A（5项）并行执行中...</div>',250);rvCks();
+
+  // === Group A: 5 items parallel ===
+  cks.filter(c=>c.grp==='A').forEach(c=>{c.st='rn';});rvCks();
+  await sleep(500);
+  cks[0].st='err';cks[0].r='<span class="cr">余额<0</span>';
+  cks[0].detail=mkCkDetail('工行美元户余额为负。<a>查看本月美元收款记录</a>',['科目','子目','币种','原币金额','折换金额'],[['100201','03','USD','<span class="cr">-1,200</span>','<span class="cr">-8,520</span>']],[0]);
+  cks[1].st='err';cks[1].r='<span class="cr">2笔</span>';
+  cks[1].detail=mkCkDetail('2笔应付发票未过账。',['发票号','供应商','金额','状态'],[['INV-'+ec+'-04-0088','华能集团','<span class="cr">¥35,200</span>','<span class="cr">未过账</span>'],['INV-'+ec+'-04-0091','中石化','<span class="cr">¥22,600</span>','<span class="cr">未过账</span>']],[0,1]);
+  cks[2].st='dn';cks[2].r='通过';logTask('Z19','应收未过账','通过','无异常。');
+  cks[3].st='err';cks[3].r='<span class="cr">1条</span>';
+  cks[3].detail=mkCkDetail('成本模块1条例外，M-20264偏差超15%。',['物料编码','描述','标准成本','实际成本','偏差率'],[['M-20264','液压泵总成','¥12,500','<span class="cr">¥14,680</span>','<span class="cr">17.4%</span>']],[0]);
+  cks[4].st='err';cks[4].r='<span class="cr">1条</span>';
+  cks[4].detail=mkCkDetail('资产折旧异常，FA-0892不符。',['资产编号','描述','预期折旧','实际折旧','差异'],[['FA-0892','办公楼装修','¥8,333','<span class="cr">¥6,250</span>','<span class="cr">¥-2,083</span>']],[0]);
+  rvCks();
+  await tyAI('<div class="bb"><b>Group A 并行完成：</b>Z19 ✅ | Z17 Z18 Z20 Z21 ⚠️\n请逐项处理异常：</div>',200);
+
+  await tyAI(mkC('Z17 货币资金 — 余额<0','',[{id:'z17s',label:'强制跳过'},{id:'z17f',label:'修复后重试'}]),80);
+  const z17=await wA();await addM('usr',z17==='z17s'?'跳过':'重试');
+  if(z17==='z17s'){cks[0].st='skip';cks[0].r='已跳过';skipped.push('Z17 货币资金余额<0');logTask('Z17','货币资金','⚠️ 强制跳过','工行美元户余额为负 USD -1,200。');}else{cks[0].st='dn';cks[0].r='通过';logTask('Z17','货币资金','修复通过','已修复。');}rvCks();saveState();
+
+  await tyAI(mkC('Z18 应付未过账 — 2笔','',[{id:'z18s',label:'强制跳过'},{id:'z18f',label:'修复后重试'}]),80);
+  const z18=await wA();await addM('usr',z18==='z18s'?'跳过':'重试');
+  if(z18==='z18s'){cks[1].st='skip';cks[1].r='已跳过';skipped.push('Z18 应付未过账2笔');logTask('Z18','应付未过账','⚠️ 强制跳过','2笔未过账合计¥57,800。');}else{cks[1].st='dn';cks[1].r='通过';logTask('Z18','应付未过账','修复通过','已处理。');}rvCks();saveState();
+
+  await tyAI(mkC('Z20 成本例外 — 1条','',[{id:'z20s',label:'强制跳过'},{id:'z20f',label:'修复后重试'}]),80);
+  await wA();await addM('usr','跳过');cks[3].st='skip';cks[3].r='已跳过';skipped.push('Z20 成本模块例外');logTask('Z20','成本例外','⚠️ 强制跳过','M-20264偏差17.4%。');rvCks();saveState();
+
+  await tyAI(mkC('Z21 资产例外 — 1条','',[{id:'z21s',label:'强制跳过'},{id:'z21f',label:'修复后重试'}]),80);
+  await wA();await addM('usr','跳过');cks[4].st='skip';cks[4].r='已跳过';skipped.push('Z21 资产模块例外');logTask('Z21','资产例外','⚠️ 强制跳过','FA-0892差异¥-2,083。');rvCks();saveState();
+
+  await tyAI('<div class="bb">Group A ✅ → Group B（2项并行）...</div>',150);
+
+  // === Group B: parallel ===
+  cks[5].st='rn';cks[6].st='rn';rvCks();
+  await sleep(400);
+  cks[5].st='dn';cks[5].r='差异=0';logTask('Z22','物料单价','通过','差异=0。');
+  cks[6].st='err';cks[6].r='<span class="cr">0.04</span>';
+  cks[6].detail=mkCkDetail('发出商品差异¥0.04，尾差。',['科目','前端余额','总账余额','差异'],[['1405','¥2,345,678.96','¥2,345,679.00','<span class="cr">¥-0.04</span>']],[0]);
+  rvCks();
+  await tyAI('<div class="bb"><b>Group B：</b>Z22 ✅ | Z23 ⚠️ ¥0.04</div>'+mkC('Z23 发出商品差异¥0.04','',[{id:'z23s',label:'强制跳过'},{id:'z23f',label:'修复后重试'}]),150);
+  await wA();await addM('usr','跳过');cks[6].st='skip';cks[6].r='已跳过';logTask('Z23','发出商品','⚠️ 强制跳过','差异¥0.04。');rvCks();saveState();
+
+  await tyAI('<div class="bb">Group B ✅ → Group C（2项并行）...</div>',120);
+
+  // === Group C: parallel ===
+  cks[7].st='rn';cks[8].st='rn';rvCks();
+  await sleep(300);
+  cks[7].st='dn';cks[7].r='通过';logTask('Z24','接收未入库','通过','无异常。');
+  cks[8].st='dn';cks[8].r='通过';logTask('Z25','接收未匹配','通过','无异常。');
+  rvCks();
+
+  const passed=cks.filter(c=>c.st==='dn').length,skp=cks.filter(c=>c.st==='skip').length;
+  await tyAI('<div class="bb"><b>[ZC1] 总账检查完成</b> ✅'+passed+'通过 ⏭'+skp+'跳过\n并行DAG 3组9项，比串行节省约40%</div>',250);setS('ZC1','dn');saveState();
+
+  // ━━━ Phase 3 ━━━
+  addStage(3);
+  setS('Z26','rn');await sleep(500);
+  vouchers.push({id:'GL-'+ec+'-04-FX-001',desc:'币种重估',amt:'¥-23,400'});
+  showRVVoucher('z26','Z26 凭证','币种重估凭证','🧠 USD=7.12, EUR=7.85，净损失¥23,400。<br>建议：<a>查看各币种重估明细</a>',
+    [['应收(USD)重估','¥8,000',''],['应付(EUR)重估','','¥2,250'],['银行(USD)重估','¥5,600',''],['其他','','¥34,750'],['汇兑损益','¥23,400','']]);
+  await tyAI('<div class="bb"><b>[Z26]</b> 币种重估完成 ✅</div>',200);setS('Z26','dn');logTask('Z26','币种重估','完成','USD=7.12, EUR=7.85，净损失¥23,400。\n\n| 科目 | 借方 | 贷方 |\n|---|---|---|\n| 应收(USD)重估 | ¥8,000 | |\n| 应付(EUR)重估 | | ¥2,250 |\n| 银行(USD)重估 | ¥5,600 | |\n| 汇兑损益 | ¥23,400 | |');
+
+  // Z27 — AI root cause analysis
+  setS('Z27','rn');await sleep(500);
+  showRVTable('z27','Z27 应付稽核','应付前后端稽核',
+    '🧠 <b>AI根因分析：</b>CNY差异¥15,000可能由3笔跨期发票导致（4月28-30日创建）。已关联Z18未过账数据，其中2笔合计¥57,800与本差异相关。<br>建议：<a>查看这3笔跨期发票</a> | <a>查看本月新增供应商</a>',
+    ['账套','币种','原币(前端)','原币(总账)','原币差异','本币(前端)','本币(总账)','本币差异'],
+    [[en,'CNY','45,680,000','45,695,000','<span class="cr">-15,000</span>','45,680,000','45,695,000','<span class="cr">-15,000</span>'],
+     [en,'USD','1,200,000','1,200,000','<span class="cg">0</span>','8,544,000','8,544,000','<span class="cg">0</span>']],[0]);
+  await tyAI('<div class="bb"><b>[Z27]</b> 应付稽核差异¥15,000 → 右侧AI根因分析</div>'+mkC('','',[{id:'z27s',label:'强制跳过'},{id:'z27f',label:'修复后重试'}]),250);
+  await wA();await addM('usr','跳过');skipped.push('Z27 应付稽核差异¥15,000');logTask('Z27','应付稽核','⚠️ 强制跳过','CNY差异¥15,000，可能由3笔跨期发票导致。\n\n| 币种 | 原币(前端) | 原币(总账) | 原币差异 | 本币差异 |\n|---|---|---|---|---|\n| CNY | 45,680,000 | 45,695,000 | -15,000 | -15,000 |\n| USD | 1,200,000 | 1,200,000 | 0 | 0 |');setS('Z27','dn');
+
+  // Z28-Z30 pass
+  for(const z of ['Z28','Z29','Z30']){setS(z,'rn');await sleep(300);await tyAI('<div class="bb">['+z+'] 通过 ✅</div>',150);setS(z,'dn');logTask(z,TK.find(t=>t.id===z).nm,'通过','检查通过，无异常。');}
+  showTab('dash');updateDashTab();
+
+  await step3(en,ec,ep);
+}
+</script>
+<script>
+// ===== STEP3: INTER + REPORTS =====
+async function step3(en,ec,ep){
+  addStage(4);
+  // Z31 RPA
+  setS('Z31','rn');
+  showRVRpa('z31','Z31 RPA','ERP内部交易导入',[{c:'dn',i:'✅',t:'打开内部交易对账平台'},{c:'dn',i:'✅',t:'输入年度/期间/销售方'},{c:'rn',i:'⏳',t:'导入并确认配件销售中...'}],'⏱ 已用时 0:45 / 预计 1:30','📸 RPA正在操作内部交易对账平台...');
+  await tyAI('<div class="bb"><b>[Z31]</b> <span style="color:var(--p);font-size:8px">RPA</span> 内部交易导入中 → 右侧实况</div>',200);
+  await sleep(1500);await tyAI('<div class="bb">[Z31] 完成 ✅</div>',150);setS('Z31','dn');logTask('Z31','内部交易导入','完成','RPA自动完成ERP内部交易导入。');
+
+  setS('Z32','rn');await sleep(300);await tyAI('<div class="bb">[Z32] INTER检查通过 ✅</div>',150);setS('Z32','dn');logTask('Z32','INTER检查','通过','检查通过，无异常。');
+
+  // Z33 HFM INTER RPA
+  setS('Z33','rn');
+  showRVRpa('z33','Z33 RPA','HFM INTER导入',[{c:'dn',i:'✅',t:'登录HFM'},{c:'dn',i:'✅',t:'选择位置：'+en},{c:'rn',i:'⏳',t:'INTER导入中...'}],'⏱ 已用时 0:30 / 预计 2:00','📸 HFM INTER导入界面');
+  await tyAI('<div class="bb"><b>[Z33]</b> <span style="color:var(--p);font-size:8px">RPA</span> HFM INTER中</div>',200);
+  await sleep(1500);await tyAI('<div class="bb">[Z33] 完成 ✅</div>',150);setS('Z33','dn');logTask('Z33','HFM INTER','完成','RPA自动完成HFM INTER导入。');
+
+  // ━━━ Phase 5 ━━━
+  addStage(5);
+
+  setS('Z34','rn');await tyAI('<div class="bb"><b>[Z34]</b> <span style="color:var(--o);font-size:8px">手工</span> 合同资产导入</div>'+mkC('',' ',[{id:'z34s',label:'强制跳过'},{id:'z34m',label:'手工处理'}]),150);
+  await wA();await addM('usr','完成');setS('Z34','dn');logTask('Z34','合同资产导入','完成','手工处理完成。');
+
+  // Z35 RPA
+  setS('Z35','rn');await tyAI('<div class="bb"><b>[Z35]</b> <span style="color:var(--p);font-size:8px">RPA</span> 坏账计提导入...</div>',200);
+  await sleep(1000);await tyAI('<div class="bb">[Z35] 完成 ✅ 差异=0</div>',150);setS('Z35','dn');logTask('Z35','坏账计提','完成','RPA自动完成，差异=0。');
+
+  // Z36 RPA — right: voucher preview
+  setS('Z36','rn');
+  showRVVoucher('z36','Z36 重分类','应收重分类 · 模拟凭证预览',
+    '🧠 重分类计算完成，预计生成凭证¥1,200,000。左列为原始余额，右列为重分类后分录。<br>建议：<a>查看重分类规则配置</a>',
+    [['应收→预收','¥280,000',''],['合同资产→应收','¥1,500,000',''],['坏账计提','¥320,000',''],['冲销上期','','¥235,000'],['递延所得税','¥21,250','']]);
+  vouchers.push({id:'GL-'+ec+'-04-BD-001',desc:'坏账计提',amt:'¥320,000'});
+  vouchers.push({id:'GL-'+ec+'-04-DT-001',desc:'递延所得税',amt:'¥21,250'});
+  await tyAI('<div class="bb"><b>[Z36]</b> <span style="color:var(--p);font-size:8px">RPA</span> 应收重分类 → 右侧凭证预览</div>',250);
+  await sleep(600);
+  await tyAI('<div class="bb">上期凭证需冲销，请确认：</div>'+mkC('','冲销上期坏账计提凭证？',[{id:'z36r',label:'确认冲销'},{id:'z36s',label:'跳过冲销'}]),250);
+  const z36=await wA();await addM('usr',z36==='z36r'?'确认冲销':'跳过');
+  await tyAI('<div class="bb">[Z36] 应收重分类完成 ✅</div>',150);setS('Z36','dn');logTask('Z36','应收重分类','完成','重分类计算完成。\n\n| 科目 | 借方 | 贷方 |\n|---|---|---|\n| 应收→预收 | ¥280,000 | |\n| 合同资产→应收 | ¥1,500,000 | |\n| 坏账计提 | ¥320,000 | |\n| 冲销上期 | | ¥235,000 |\n| 递延所得税 | ¥21,250 | |');
+
+  // Z37-Z39 RPA auto
+  for(const t of [{id:'Z37',nm:'其他应收坏账'},{id:'Z38',nm:'应付账龄'},{id:'Z39',nm:'票据调整'}]){
+    setS(t.id,'rn');await tyAI('<div class="bb"><b>['+t.id+']</b> <span style="color:var(--p);font-size:8px">RPA</span> '+t.nm+'...</div>',150);
+    await sleep(600);await tyAI('<div class="bb">['+t.id+'] 完成 ✅</div>',100);setS(t.id,'dn');logTask(t.id,t.nm,'完成','RPA自动完成。');}
+
+  // Z40-Z44
+  for(const t of [{id:'Z40',nm:'关联现金流',tp:'RPA'},{id:'Z41',nm:'所得税',tp:'手工'},{id:'Z42',nm:'他收他付汇兑',tp:'RPA'},{id:'Z43',nm:'供应商汇兑',tp:'RPA'},{id:'Z44',nm:'客户汇兑',tp:'RPA'}]){
+    setS(t.id,'rn');
+    if(t.tp==='手工'){await tyAI('<div class="bb"><b>['+t.id+']</b> <span style="color:var(--o);font-size:8px">手工</span> '+t.nm+'</div>'+mkC('',' ',[{id:t.id+'s',label:'强制跳过'},{id:t.id+'m',label:'手工处理'}]),150);await wA();await addM('usr','完成');}
+    else{await tyAI('<div class="bb"><b>['+t.id+']</b> <span style="color:var(--p);font-size:8px">RPA</span> '+t.nm+'...</div>',150);await sleep(500);await tyAI('<div class="bb">['+t.id+'] 完成 ✅</div>',100);}
+    if(t.id==='Z40'){vouchers.push({id:'GL-'+ec+'-04-CF-001',desc:'关联现金流调整',amt:''});}
+    setS(t.id,'dn');logTask(t.id,t.nm,'完成',t.tp==='RPA'?'RPA自动完成。':'手工处理完成。');}
+
+  // Z45 LG
+  setS('Z45','rn');await sleep(500);await tyAI('<div class="bb">[Z45] EBS GL请求完成 ✅</div>',150);setS('Z45','dn');logTask('Z45','EBS GL请求','完成','自动完成。');
+
+  // Z46 HFM GL RPA — right: RPA monitor with timer
+  setS('Z46','rn');
+  showRVRpa('z46','Z46 RPA','HFM EBS GL导入',[{c:'dn',i:'✅',t:'检查后台表 — 有数据'},{c:'dn',i:'✅',t:'登录HFM'},{c:'dn',i:'✅',t:'选择EBS GL导入规则'},{c:'rn',i:'⏳',t:'执行导入中...'}],'⏱ 已用时 1:12 / 预计 3:00','📸 HFM FDMEE界面 · 期间:'+ep+' · 规则:EBSGL · 状态:运行中');
+  await tyAI('<div class="bb"><b>[Z46]</b> <span style="color:var(--p);font-size:8px">RPA</span> HFM GL导入中 → 右侧实况</div>',200);
+  await sleep(2000);
+  showRVRpa('z46','Z46 RPA','HFM EBS GL导入',[{c:'dn',i:'✅',t:'检查后台表'},{c:'dn',i:'✅',t:'登录HFM'},{c:'dn',i:'✅',t:'选择规则'},{c:'dn',i:'✅',t:'导入完成 — 1,286行'}],'⏱ 总用时 2:48','📸 导入成功');
+  await tyAI('<div class="bb">[Z46] HFM GL导入完成 ✅</div>',150);setS('Z46','dn');logTask('Z46','HFM GL导入','完成','RPA自动完成，导入1,286行。');
+
+  // Z47
+  setS('Z47','rn');await sleep(400);await tyAI('<div class="bb">[Z47] EBS Cash请求完成 ✅</div>',150);setS('Z47','dn');logTask('Z47','EBS Cash请求','完成','自动完成。');
+
+  // Z48 HFM Cash RPA
+  setS('Z48','rn');
+  showRVRpa('z48','Z48 RPA','HFM Cash导入',[{c:'dn',i:'✅',t:'登录HFM'},{c:'rn',i:'⏳',t:'Cash导入中...'}],'⏱ 已用时 0:45 / 预计 2:00','📸 HFM Cash导入界面');
+  await tyAI('<div class="bb"><b>[Z48]</b> <span style="color:var(--p);font-size:8px">RPA</span> HFM Cash中</div>',150);
+  await sleep(1500);await tyAI('<div class="bb">[Z48] 完成 ✅</div>',100);setS('Z48','dn');logTask('Z48','HFM Cash导入','完成','RPA自动完成。');
+
+  // Z49 HFM计算
+  setS('Z49','rn');
+  showRVRpa('z49','Z49 RPA','HFM运行计算',[{c:'dn',i:'✅',t:'进入流程控制'},{c:'rn',i:'⏳',t:'合并计算运行中...'}],'⏱ 已用时 0:30 / 预计 1:30','📸 HFM流程控制');
+  await tyAI('<div class="bb"><b>[Z49]</b> <span style="color:var(--p);font-size:8px">RPA</span> HFM计算中</div>',150);
+  await sleep(1500);await tyAI('<div class="bb">[Z49] 完成 ✅</div>',100);setS('Z49','dn');logTask('Z49','HFM计算','完成','RPA自动完成合并计算。');
+
+  // Z50 手工
+  setS('Z50','rn');showTab('dash');updateDashTab();
+  await tyAI('<div class="bb"><b>[Z50]</b> <span style="color:var(--o);font-size:8px">手工</span> 现金流附表</div>'+mkC('',' ',[{id:'z50s',label:'强制跳过'},{id:'z50m',label:'手工处理'}]),150);
+  await wA();await addM('usr','完成');setS('Z50','dn');logTask('Z50','现金流附表','完成','手工处理完成。');
+
+  // Z51 SmartView RPA
+  setS('Z51','rn');
+  showRVRpa('z51','Z51 RPA','SmartView刷新三表',[{c:'dn',i:'✅',t:'打开套表'},{c:'dn',i:'✅',t:'输入 '+en+' / '+ep},{c:'rn',i:'⏳',t:'刷新中...'}],'⏱ 已用时 0:20 / 预计 1:00','📸 SmartView刷新中...');
+  await tyAI('<div class="bb"><b>[Z51]</b> <span style="color:var(--p);font-size:8px">RPA</span> SmartView中 → 右侧实况</div>',200);
+  await sleep(1500);
+  showRVTable('z51r','Z51 稽核','SmartView三表稽核','🧠 三表稽核全部通过。',['报表','差异'],[['资产负债表','<span class="cg">¥0 ✅</span>'],['利润表','<span class="cg">¥0 ✅</span>']],[]);
+  await tyAI('<div class="bb">[Z51] SmartView三表稽核通过 ✅</div>',200);setS('Z51','dn');logTask('Z51','SmartView','完成','三表稽核全部通过。\n\n| 报表 | 差异 |\n|---|---|\n| 资产负债表 | ¥0 ✅ |\n| 利润表 | ¥0 ✅ |');
+
+  // Z52,Z53
+  setS('Z52','rn');await sleep(300);await tyAI('<div class="bb">[Z52] HP考核完成 ✅</div>',100);setS('Z52','dn');logTask('Z52','HP考核','完成','自动完成。');
+  setS('Z53','rn');await sleep(300);await tyAI('<div class="bb">[Z53] 余额表检查通过 ✅</div>',100);setS('Z53','dn');logTask('Z53','余额表检查','通过','检查通过，无异常。');
+
+  // ===== COMPLETION =====
+  showReport(en,ec,ep);updateDashTab();clearState();
+  await sleep(300);
+  const my=CO.filter(c=>c.user===curUser),rem=my.filter(c=>c.code!==ec);
+  await tyAI('<div class="bb">🎉 <b>'+en+' '+ep+' 月结完成！</b>\n\n耗时 '+fmtTime(elapsed())+' | '+vouchers.length+'笔凭证 | '+skipped.length+'项待跟进\n\n→ 右侧"📋 月结报告"查看完整报告</div>'+
+    '<div class="cd"><div class="ca"><button class="p" onclick="exportMarkdown(\''+en.replace(/'/g,"\\'")+'\',\''+ec+'\',\''+ep+'\')">📥 导出 Markdown 报告</button></div></div>'+
+    (rem.length>0?'<div class="bb" style="margin-top:4px">还有 '+rem.length+' 家公司：</div>'+mkSel(rem.map(c=>({id:c.code,label:c.code+' · '+c.name}))):''),300);
+  if(rem.length>0){const next=await wA();curCo=CO.find(c=>c.code===next);await addM('usr',curCo.name);TK.forEach(t=>ts[t.id]='wt');vouchers=[];skipped=[];taskLog=[];tabs=[];startTime=Date.now();updateDashTab();await runME(curCo);}
+  else{await tyAI('<div class="bb">所有公司月结已完成 🎉</div>',200);setIn(true,'输入"开始月结"...');res=async()=>{TK.forEach(t=>ts[t.id]='wt');vouchers=[];skipped=[];taskLog=[];tabs=[];curCo=null;startTime=Date.now();updateDashTab();await showCoList();};}
+}
+
+function resetAll(){TK.forEach(t=>ts[t.id]='wt');vouchers=[];skipped=[];taskLog=[];tabs=[];res=null;curCo=null;curUser='';$('userSel').value='';clearState();switchUser('');}
+initUserSel();
+// Check for saved state on load
+(function(){const saved=loadState();if(saved&&saved.curUser&&saved.curCo){
+  const hint=document.createElement('div');hint.style.cssText='position:fixed;bottom:60px;left:50%;transform:translateX(-50%);background:var(--o);color:#fff;padding:8px 16px;border-radius:8px;font-size:11px;z-index:999;box-shadow:0 2px 8px rgba(0,0,0,.2);display:flex;gap:8px;align-items:center';
+  hint.innerHTML='检测到未完成的月结（'+saved.curCo.name+'），<button onclick="restoreSession()" style="background:#fff;color:var(--o);border:none;padding:3px 10px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:600">恢复</button><button onclick="this.parentElement.remove();clearState()" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);padding:3px 10px;border-radius:4px;cursor:pointer;font-size:10px">忽略</button>';
+  document.body.appendChild(hint);
+}})();
+function restoreSession(){
+  const saved=loadState();if(!saved)return;
+  document.querySelector('[style*="position:fixed"]')?.remove();
+  ts=saved.ts;curUser=saved.curUser;curCo=saved.curCo;startTime=saved.startTime;vouchers=saved.vouchers;skipped=saved.skipped;taskLog=saved.taskLog;
+  $('userSel').value=curUser;$('hsub').textContent=curUser+' · 总账会计';
+  ch=$('ch');ch.innerHTML='';tabs=[];
+  updateDashTab();
+  const done=Object.values(ts).filter(s=>s==='dn').length;
+  addM('ai','<div class="bb">已恢复月结进度：<b>'+curCo.name+'</b>\n已完成 '+done+'/'+TK.length+' 个任务\n\n⚠️ 原型演示模式下恢复后需重新开始流程。\n生产环境将支持从断点精确续传。</div>');
+  setIn(true,'输入消息...');
+}
+</script>
+</body>
+</html>
