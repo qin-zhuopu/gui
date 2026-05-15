@@ -60,15 +60,19 @@ export const completeScenarios: Scenario[] = [
   }
 ]
 
+// 不完整场景：通过多 chunk 分块发送模拟流式生成过程
+// 前端在中间状态应能渲染已到达的部分 DOM
 export const incompleteScenarios: Scenario[] = [
   {
     id: 'fence-unclosed',
     label: '代码围栏不闭合',
     payload: {
       chunks: [
-        '```show-widget\n{"title":"未闭合围栏","widget_code":"<div style=\\"padding:20px\\"><h3>围栏未闭合</h3><p>这段内容的外层围栏没有关闭</p></div>"}\n',
+        '```show-widget\n',
+        '{"title":"未闭合围栏","widget_code":"<div style=\\"padding:20px\\"><h3>围栏未闭合</h3>',
+        '<p>这段内容的外层围栏没有关闭</p><ul><li>项目1</li><li>项目2</li></ul></div>"}\n',
       ],
-      interval: 400
+      interval: 500
     }
   },
   {
@@ -76,9 +80,11 @@ export const incompleteScenarios: Scenario[] = [
     label: 'JSON 截断',
     payload: {
       chunks: [
-        '```show-widget\n{"title":"JSON截断","widget_code":"<div style=\\"padding:20px\\"><h3>JSON不完整</h3><p>这段 JSON 的大括号',
+        '```show-widget\n',
+        '{"title":"JSON截断","widget_code":"<div style=\\"padding:20px\\"><h3>JSON不完整</h3><p>大括号没闭合',
+        '<table style=\\"width:100%\\"><tr><td>数据1</td></tr><tr><td>数据2</td></tr></table>',
       ],
-      interval: 400
+      interval: 500
     }
   },
   {
@@ -86,9 +92,11 @@ export const incompleteScenarios: Scenario[] = [
     label: 'HTML 标签不闭合',
     payload: {
       chunks: [
-        '```show-widget\n{"title":"HTML不完整","widget_code":"<div style=\\"padding:20px\\"><h3>标签未闭合</h3><p>这段 HTML 有开始没有结束"}\n```',
+        '```show-widget\n',
+        '{"title":"HTML不完整","widget_code":"<div style=\\"padding:20px\\"><h3>标签未闭合</h3>',
+        '<p>段落1</p><p>段落2</p><div><span>嵌套但没闭合',
       ],
-      interval: 400
+      interval: 500
     }
   },
   {
@@ -96,9 +104,12 @@ export const incompleteScenarios: Scenario[] = [
     label: 'JS 脚本截断',
     payload: {
       chunks: [
-        '```show-widget\n{"title":"JS截断","widget_code":"<div style=\\"padding:20px\\"><h3>脚本不完整</h3><p>下面的脚本被截断了</p></div>"}\n```',
+        '```show-widget\n',
+        '{"title":"JS截断","widget_code":"<div style=\\"padding:20px\\"><h3>脚本不完整</h3>',
+        '<p>HTML部分正常渲染</p><ul><li>A</li><li>B</li></ul></div>',
+        '<' + 'script>function broken(',
       ],
-      interval: 400
+      interval: 500
     }
   },
   {
@@ -106,9 +117,12 @@ export const incompleteScenarios: Scenario[] = [
     label: 'CSS 属性截断',
     payload: {
       chunks: [
-        '```show-widget\n{"title":"CSS截断","widget_code":"<div style=\\"padding:20px\\"><h3>CSS不完整</h3><p>上面的样式属性值被截断</p></div>"}\n```',
+        '```show-widget\n',
+        '{"title":"CSS截断","widget_code":"<div style=\\"padding:20px\\"><h3>CSS不完整</h3>',
+        '<style>.box { background: #f0f; padding',
+        '<div class=\\"box\\">CSS属性值被截断但div可见</div></div>"}\n```',
       ],
-      interval: 400
+      interval: 500
     }
   },
   {
@@ -116,7 +130,8 @@ export const incompleteScenarios: Scenario[] = [
     label: '缺少代码围栏',
     payload: {
       chunks: [
-        '{"title":"无围栏","widget_code":"<div style=\\"padding:20px\\"><h3>没有围栏包裹</h3><p>这段 JSON 没有被 show-widget 围栏包裹</p></div>"}\n',
+        '这段内容缺少show-widget围栏包裹：\n\n',
+        '{"title":"无围栏","widget_code":"<div style=\\"padding:20px\\"><h3>没有围栏包裹</h3><p>这段JSON没有被show-widget围栏包裹</p></div>"}\n',
       ],
       interval: 400
     }
@@ -126,7 +141,8 @@ export const incompleteScenarios: Scenario[] = [
     label: 'widget_code 为空',
     payload: {
       chunks: [
-        '```show-widget\n{"title":"空内容","widget_code":""}\n```',
+        '```show-widget\n',
+        '{"title":"空内容","widget_code":""}\n```',
       ],
       interval: 300
     }
@@ -136,9 +152,12 @@ export const incompleteScenarios: Scenario[] = [
     label: '文本+截断Widget',
     payload: {
       chunks: [
-        '这是报告开头：\n\n```show-widget\n{"title":"报告","widget_code":"<div style=\\"padding:20px\\"><h3>季度报告</h3><ul><li>收入: 500万',
+        '这是报告开头：\n\n',
+        '```show-widget\n',
+        '{"title":"报告","widget_code":"<div style=\\"padding:20px\\"><h3>季度报告</h3>',
+        '<ul><li>收入: 500万</li><li>利润: 120万</li>',
       ],
-      interval: 300
+      interval: 400
     }
   }
 ]
