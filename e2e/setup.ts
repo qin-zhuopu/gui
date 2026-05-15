@@ -1,7 +1,22 @@
 import { test as base, chromium } from '@playwright/test'
+import 'dotenv/config'
 
-// 共享的 CDP 浏览器配置
-const CDP_URL = 'http://localhost:9222'
+const CDP_PORT = process.env.E2E_CDP_PORT || '9222'
+const CDP_HOST = process.env.E2E_CDP_HOST || 'localhost'
+const CDP_URL = `http://${CDP_HOST}:${CDP_PORT}`
+
+const APP_HOST = process.env.E2E_APP_HOST || 'localhost'
+const APP_PORT = process.env.E2E_APP_PORT || '5173'
+const BASE_URL = `http://${APP_HOST}:${APP_PORT}`
+const DEMO_URL = `${BASE_URL}/widget-demo`
+const SSE_TEST_URL = `${BASE_URL}/sse-test`
+const SSE_INCOMPLETE_URL = `${BASE_URL}/sse-incomplete`
+
+const API_HOST = process.env.E2E_API_HOST || 'localhost'
+const API_PORT = process.env.E2E_API_PORT || '3001'
+const API_URL = `http://${API_HOST}:${API_PORT}/api`
+
+export { DEMO_URL, API_URL, SSE_TEST_URL, SSE_INCOMPLETE_URL }
 
 export const test = base.extend<{
   page: any
@@ -19,4 +34,3 @@ export const test = base.extend<{
 
 export const expect = base.expect
 export const WAIT_TIME = 1000
-export const DEMO_URL = 'http://localhost:5177/widget-demo'

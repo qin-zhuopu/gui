@@ -1,6 +1,6 @@
 import { test, expect, WAIT_TIME, DEMO_URL } from './setup'
 
-const MONTHLY_CLOSE_URL = 'http://localhost:5177/monthly-close'
+const MONTHLY_CLOSE_URL = DEMO_URL.replace('/widget-demo', '/monthly-close')
 
 test.describe('财务月结页面', () => {
   test.beforeEach(async ({ page }) => {
@@ -46,16 +46,16 @@ test.describe('财务月结页面', () => {
     await expect(iframe.first()).toBeVisible()
 
     const frame = await iframe.first().contentFrame()
-    if (frame) {
-      // 验证列表中有3行（3家公司）
-      const todoRows = frame.locator('.todo-row')
-      await expect(todoRows).toHaveCount(3)
+    expect(frame).toBeTruthy()
 
-      // 验证公司名称显示
-      await expect(frame.locator('text=上海科技有限公司')).toBeVisible()
-      await expect(frame.locator('text=北京商贸有限公司')).toBeVisible()
-      await expect(frame.locator('text=深圳制造企业')).toBeVisible()
-    }
+    // 验证列表中有3行（3家公司）
+    const todoRows = frame!.locator('.todo-row')
+    await expect(todoRows).toHaveCount(3)
+
+    // 验证公司名称显示
+    await expect(frame!.locator('text=上海科技有限公司')).toBeVisible()
+    await expect(frame!.locator('text=北京商贸有限公司')).toBeVisible()
+    await expect(frame!.locator('text=深圳制造企业')).toBeVisible()
 
     await page.waitForTimeout(WAIT_TIME)
   })

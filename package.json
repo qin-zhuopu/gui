@@ -8,7 +8,9 @@
     "build": "vue-tsc && vite build",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:list": "bash scripts/e2e-list.sh",
+    "test:e2e:file": "playwright test"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
@@ -20,6 +22,7 @@
   "devDependencies": {
     "@playwright/test": "^1.60.0",
     "@vitejs/plugin-vue": "^5.2.1",
+    "dotenv": "^17.4.2",
     "playwright": "^1.60.0",
     "typescript": "^5.7.3",
     "vite": "^6.0.11",

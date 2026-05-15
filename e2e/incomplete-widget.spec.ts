@@ -1,156 +1,112 @@
-import { test, expect, WAIT_TIME, DEMO_URL } from './setup'
+import { test, expect, SSE_INCOMPLETE_URL } from './setup'
 
-test.describe('未闭合 Widget 渲染测试', () => {
+test.describe('不完整渲染测试', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(DEMO_URL)
+    await page.goto(SSE_INCOMPLETE_URL)
     await page.waitForLoadState('domcontentloaded')
   })
 
-  test('应该渲染未闭合的 widget_code 内容', async ({ page }) => {
-    const generateButton = page.getByTestId('generate-widget-chart')
-    await generateButton.click()
+  test('页面应该正确加载', async ({ page }) => {
+    await expect(page.getByTestId('sse-incomplete-page')).toBeVisible()
+    await expect(page.getByTestId('sidebar')).toBeVisible()
+    await expect(page.getByTestId('empty-state')).toBeVisible()
+  })
 
-    // 等待 iframe 出现
-    await page.waitForTimeout(300)
+  test('代码围栏不闭合 — 不应该崩溃', async ({ page }) => {
+    await page.getByTestId('run-scenario-fence-unclosed').click()
+    await page.waitForTimeout(2000)
+
+    await expect(page.getByTestId('content-area')).toBeVisible()
+    // 展开原始内容折叠面板
+    await page.getByTestId('raw-content-item').click()
+    await expect(page.getByTestId('raw-content-text')).toBeVisible()
+  })
+
+  test('JSON 截断 — 不应该崩溃', async ({ page }) => {
+    await page.getByTestId('run-scenario-json-truncated').click()
+    await page.waitForTimeout(2000)
+
+    await expect(page.getByTestId('content-area')).toBeVisible()
+    await page.getByTestId('raw-content-item').click()
+    await expect(page.getByTestId('raw-content-text')).toBeVisible()
+  })
+
+  test('HTML 标签不闭合 — 应该渲染部分内容', async ({ page }) => {
+    await page.getByTestId('run-scenario-html-unclosed').click()
+    await page.waitForTimeout(2000)
+
+    await expect(page.getByTestId('content-area')).toBeVisible()
 
     const iframe = page.getByTestId('widget-iframe')
     await expect(iframe.first()).toBeVisible()
 
     const frame = await iframe.first().contentFrame()
-
-    if (frame) {
-      // 检查早期的内容 - 此时 widget_code 应该只有部分
-      const earlyContent = await frame.locator('#__root').innerHTML() || ''
-      const earlyLength = earlyContent.length
-
-      console.log('=== 300ms 时的内容 ===')
-      console.log(`长度: ${earlyLength}`)
-      console.log(`内容: ${earlyContent.slice(0, 150).replace(/\n/g, '\\n')}`)
-
-      // 即使 widget_code 未闭合，也应该有部分内容被渲染
-      // 可能是加载提示，也可能是部分 HTML
-      expect(earlyLength).toBeGreaterThan(0)
-
-      // 等待更长时间，内容应该增长
-      await page.waitForTimeout(1000)
-      const laterContent = await frame.locator('#__root').innerHTML() || ''
-      const laterLength = laterContent.length
-
-      console.log('=== 1300ms 时的内容 ===')
-      console.log(`长度: ${laterLength}`)
-      console.log(`内容: ${laterContent.slice(0, 150).replace(/\n/g, '\\n')}`)
-
-      // 内容长度应该增加
-      expect(laterLength).toBeGreaterThan(earlyLength)
-
-      // 如果有实际 HTML 内容（不是加载提示），验证它包含部分 HTML 结构
-      if (laterContent.includes('<div') || laterContent.includes('<canvas')) {
-        console.log('✓ 检测到部分 HTML 内容被渲染')
-        expect(laterContent).toBeTruthy()
-      }
-    }
-
-    // 等待生成完成
-    await page.waitForTimeout(10000)
-    await page.waitForTimeout(WAIT_TIME)
+    expect(frame).toBeTruthy()
+    // 即使 HTML 不完整，也应该渲染了部分内容
+    const rootContent = await frame!.locator('#__root').innerHTML()
+    expect(rootContent.length).toBeGreaterThan(0)
   })
 
-  test('未闭合时显示的 HTML 应该是有效的片段', async ({ page }) => {
-    const generateButton = page.getByTestId('generate-widget-chart')
-    await generateButton.click()
+  test('JS 脚本截断 — 不应该崩溃', async ({ page }) => {
+    await page.getByTestId('run-scenario-js-incomplete').click()
+    await page.waitForTimeout(3000)
 
-    await page.waitForTimeout(500)
+    await expect(page.getByTestId('content-area')).toBeVisible()
+    // 不崩溃就行
+  })
+
+  test('CSS 属性截断 — 不应该崩溃', async ({ page }) => {
+    await page.getByTestId('run-scenario-css-incomplete').click()
+    await page.waitForTimeout(2000)
+
+    await expect(page.getByTestId('content-area')).toBeVisible()
 
     const iframe = page.getByTestId('widget-iframe')
+    await expect(iframe.first()).toBeVisible()
+
     const frame = await iframe.first().contentFrame()
-
-    if (frame) {
-      const content = await frame.locator('#__root').innerHTML() || ''
-
-      console.log('=== 500ms 时的 HTML 片段 ===')
-      console.log(content.slice(0, 200))
-
-      // 检查是否有加载提示或部分 HTML
-      const hasLoadingText = content.includes('正在生成组件')
-      const hasPartialHtml = content.includes('<div') || content.includes('<canvas')
-
-      console.log(`有加载提示: ${hasLoadingText}`)
-      console.log(`有部分 HTML: ${hasPartialHtml}`)
-
-      // 至少应该有其中一个
-      expect(hasLoadingText || hasPartialHtml).toBe(true)
-    }
-
-    await page.waitForTimeout(10000)
-    await page.waitForTimeout(WAIT_TIME)
+    expect(frame).toBeTruthy()
+    const rootContent = await frame!.locator('#__root').innerHTML()
+    expect(rootContent.length).toBeGreaterThan(0)
   })
 
-  test('流式过程中 iframe 内容应该持续增长', async ({ page }) => {
-    const generateButton = page.getByTestId('generate-widget-chart')
-    await generateButton.click()
+  test('缺少代码围栏 — 应该作为纯文本显示', async ({ page }) => {
+    await page.getByTestId('run-scenario-no-fence').click()
+    await page.waitForTimeout(2000)
 
-    await page.waitForTimeout(200)
-
-    const iframe = page.getByTestId('widget-iframe')
-    const frame = await iframe.first().contentFrame()
-
-    if (frame) {
-      const lengths: number[] = []
-
-      // 每 500ms 采样一次，共 6 次
-      for (let i = 0; i < 6; i++) {
-        const content = await frame.locator('#__root').innerHTML() || ''
-        const length = content.length
-        lengths.push(length)
-
-        console.log(`时间: ${200 + i * 500}ms, 内容长度: ${length}`)
-        if (length > 0) {
-          console.log(`  预览: ${content.slice(0, 60).replace(/\n/g, '\\n')}...`)
-        }
-
-        await page.waitForTimeout(500)
-      }
-
-      // 验证：至少有一次内容增长
-      let hasGrowth = false
-      for (let i = 1; i < lengths.length; i++) {
-        if (lengths[i] > lengths[i - 1]) {
-          hasGrowth = true
-          console.log(`✓ 内容在 ${200 + (i - 1) * 500}ms -> ${200 + i * 500}ms 期间增长了 ${lengths[i] - lengths[i - 1]} 字符`)
-        }
-      }
-
-      expect(hasGrowth).toBe(true)
-    }
-
-    await page.waitForTimeout(9000)
-    await page.waitForTimeout(WAIT_TIME)
+    await expect(page.getByTestId('content-area')).toBeVisible()
+    // 没有 show-widget 标记，内容应该作为文本显示
+    const textSegment = page.getByTestId(/text-segment-.*/)
+    await expect(textSegment.first()).toBeVisible()
   })
 
-  test('最终渲染应该是完整的 widget', async ({ page }) => {
-    const generateButton = page.getByTestId('generate-widget-chart')
-    await generateButton.click()
+  test('widget_code 为空 — 不应该崩溃', async ({ page }) => {
+    await page.getByTestId('run-scenario-empty-code').click()
+    await page.waitForTimeout(2000)
 
-    // 等待生成完成
-    await page.waitForTimeout(9000)
+    await expect(page.getByTestId('content-area')).toBeVisible()
+    // 渲染了 widget 区域但不崩溃
+    const widgetRenderer = page.getByTestId(/widget-renderer-.*/)
+    await expect(widgetRenderer.first()).toBeVisible()
+  })
 
-    const iframe = page.getByTestId('widget-iframe').first()
-    await expect(iframe).toBeVisible()
+  test('文本+截断 Widget — 不应该崩溃', async ({ page }) => {
+    await page.getByTestId('run-scenario-mixed-broken').click()
+    await page.waitForTimeout(2000)
 
-    const frame = await iframe.contentFrame()
+    await expect(page.getByTestId('content-area')).toBeVisible()
+    // 有文本段
+    const textSegment = page.getByTestId(/text-segment-.*/)
+    await expect(textSegment.first()).toBeVisible()
+  })
 
-    if (frame) {
-      // 最终应该有完整的 widget-content
-      const widgetContent = frame.getByTestId('widget-content')
-      await expect(widgetContent).toBeVisible()
+  test('清空按钮应该重置内容', async ({ page }) => {
+    await page.getByTestId('run-scenario-fence-unclosed').click()
+    await page.waitForTimeout(2000)
+    await expect(page.getByTestId('content-area')).toBeVisible()
 
-      // 应该包含 canvas 元素
-      const canvas = frame.locator('#salesChart')
-      await expect(canvas).toBeVisible()
-
-      console.log('✓ 最终渲染完整，包含 canvas 元素')
-    }
-
-    await page.waitForTimeout(WAIT_TIME)
+    await page.getByTestId('clear-content-button').click()
+    await expect(page.getByTestId('empty-state')).toBeVisible()
+    await expect(page.getByTestId('clear-content-button')).toBeDisabled()
   })
 })

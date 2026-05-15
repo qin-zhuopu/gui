@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
 
 # Editor directories and files
 .vscode/*
@@ -31,3 +32,4 @@ playwright/.cache/
 # Build outputs
 /server/dist/
 /server/node_modules/
+.log-claude
