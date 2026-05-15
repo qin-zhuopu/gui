@@ -85,8 +85,8 @@ export const streamingSteps = [
   '根据您的需求，我来创建一个投资回报计算器。\n\n```show-widget\n',
   // 步骤 2：部分 JSON（到 title 为止，widget_code 未闭合）
   '{"title":"ROI 计算器","widget_code":"',
-  // 步骤 3：CSS 全部输出，HTML 截断
-  cssPart + `<div class=\\"roi\\"><h3>投资回报计算`,
+  // 步骤 3：CSS 全部输出，HTML 截断（有完整 h3 和一个输入框，第二个输入框写到一半）
+  cssPart + `<div class=\\"roi\\"><h3>投资回报计算器</h3><div style=\\"margin:12px 0\\"><label>投资金额(万):</label><input id=\\"amount\\" type=\\"number\\" value=\\"200\\"></div><div style=\\"margin:12px 0\\"><label>预期收益率`,
   // 步骤 4：HTML 完整
   htmlPart,
   // 步骤 5：JS + JSON 闭合 + 围栏闭合
@@ -96,7 +96,7 @@ export const streamingSteps = [
 export const stepLabels: StreamingStep[] = [
   { id: 'step1', label: '1. Markdown + 围栏开头', description: 'AI 输出说明文字，然后开始 show-widget 代码块' },
   { id: 'step2', label: '2. 部分 JSON（title）', description: 'JSON 开始，title 已有但 widget_code 值还没出来' },
-  { id: 'step3', label: '3. CSS 完成 + HTML 截断', description: '样式全部到位，HTML 结构写到一半' },
+  { id: 'step3', label: '3. CSS 完成 + HTML 截断', description: '标题和第一个输入框完整，第二个输入框写到一半截断' },
   { id: 'step4', label: '4. HTML 完成（无 JS）', description: '表单控件全部可见，但没有交互逻辑' },
   { id: 'step5', label: '5. JS + 闭合（可交互）', description: '脚本注入，JSON 和围栏闭合，widget 完整可用' },
 ]

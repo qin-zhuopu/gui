@@ -28,20 +28,25 @@ test.describe('流式步骤演示', () => {
     // JSON 不完整但 isStreaming=true，extractPartialCode 尝试提取
   })
 
-  test('步骤3 +CSS — 应渲染带样式的空容器', async ({ page }) => {
+  test('步骤3 +CSS — 应渲染标题和第一个输入框（HTML 截断）', async ({ page }) => {
     await page.getByTestId('run-scenario-step3').click()
     await page.waitForTimeout(2000)
 
     await expect(page.getByTestId('content-area')).toBeVisible()
 
-    // 本地流式模拟 isStreaming=true，extractPartialCode 应提取出 CSS 部分
     const iframe = page.getByTestId('widget-iframe')
     await expect(iframe.first()).toBeVisible()
 
     const frame = await iframe.first().contentFrame()
     expect(frame).toBeTruthy()
+    // CSS 已到位
     const html = await frame!.locator('#__root').innerHTML()
     expect(html).toContain('<style>')
+    // 标题和第一个输入框完整
+    await expect(frame!.locator('h3')).toBeVisible()
+    await expect(frame!.locator('#amount')).toBeVisible()
+    // 第二个输入框不存在（HTML 截断）
+    await expect(frame!.locator('#rate')).not.toBeVisible()
   })
 
   test('步骤4 +HTML — 应渲染带样式的表单控件', async ({ page }) => {
@@ -73,10 +78,10 @@ test.describe('流式步骤演示', () => {
 
     const frame = await iframe.first().contentFrame()
     expect(frame).toBeTruthy()
-    await expect(frame!.locator('#amount')).toBeVisible()
+    await expect(frame!.locator('#amount').first()).toBeVisible()
 
     // 点击计算按钮，应有结果
-    await frame!.locator('button').click()
+    await frame!.locator('button').first().click()
     await page.waitForTimeout(1000)
     const result = await frame!.locator('#result').textContent()
     expect(result).toContain('预计回报')
