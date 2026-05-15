@@ -2,6 +2,7 @@
   "name": "widget-server",
   "version": "1.0.0",
   "scripts": {
+    "predev": "node scripts/check-port.mjs",
     "dev": "tsx watch src/main.ts",
     "build": "tsc",
     "start": "node dist/main",
