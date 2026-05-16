@@ -40,32 +40,22 @@ export function renderStart(companyCode: string): string {
 /** 节点通知（pending_human）的渲染 */
 export function renderNotify(notify: NodeNotify & { companyCode: string }): string {
   const { nodeId, nodeName, taskType, options, data } = notify
+  const companyCode = notify.companyCode
 
-  let md = `**[${nodeId}] ${nodeName}** 需要您确认。`
-  if (data?.error) {
-    md += `\n\n⚠️ ${data.error}`
-  }
-  if (data?.instruction) {
-    md += `\n\n${data.instruction}`
-  }
+  // 构建决策卡片 HTML
+  const cardHtml = buildDecisionCard({
+    nodeId,
+    nodeName,
+    taskType,
+    companyCode,
+    instruction: data?.instruction as string | undefined,
+    error: data?.error as string | undefined,
+    retryCount: data?.retryCount as number | undefined,
+    options,
+  })
 
-  // 操作按钮用 show-widget 渲染
-  const buttons: string[] = []
-  if (options.approve) {
-    buttons.push(buildButton(`approve:${notify.companyCode}:${nodeId}`, options.approve.label, true))
-  }
-  if (options.retry) {
-    buttons.push(buildButton(`retry:${notify.companyCode}:${nodeId}`, options.retry.label, false))
-  }
-  if (options.skip) {
-    buttons.push(buildButton(`skip:${notify.companyCode}:${nodeId}`, options.skip.label, false, true))
-  }
-
-  const widgetHtml = `<div style="display:flex;gap:8px;padding:8px;flex-wrap:wrap">${buttons.join('')}</div>`
-  const widgetJson = JSON.stringify({ title: '', widget_code: widgetHtml })
-  md += `\n\n\`\`\`show-widget\n${widgetJson}\n\`\`\`\n`
-
-  return md
+  const widgetJson = JSON.stringify({ title: '', widget_code: cardHtml })
+  return `\`\`\`show-widget\n${widgetJson}\n\`\`\`\n`
 }
 
 /** 节点自动完成的渲染 */
@@ -92,14 +82,87 @@ export function renderWelcome(): string {
 
 /** 未初始化提示 */
 export function renderNotInitialized(): string {
-  const widgetHtml = `<div style="display:flex;gap:8px;padding:8px"><button style="padding:8px 16px;background:#e8600a;color:#fff;border:none;border-radius:18px;cursor:pointer;font-size:12px" onclick="parent.postMessage({type:'action',actionId:'init'},'*')">初始化月结任务</button></div>`
+  const widgetHtml = `<div style="display:flex;gap:8px;padding:8px">${buildSimpleButton('init', '初始化月结任务', true)}</div>`
   const widgetJson = JSON.stringify({ title: '', widget_code: widgetHtml })
   return `请先初始化月结任务。\n\n\`\`\`show-widget\n${widgetJson}\n\`\`\`\n`
 }
 
 // ─── 内部辅助 ───
 
-function buildButton(actionId: string, label: string, primary: boolean, danger = false): string {
+interface DecisionCardParams {
+  nodeId: string
+  nodeName: string
+  taskType: string
+  companyCode: string
+  instruction?: string
+  error?: string
+  retryCount?: number
+  options: {
+    approve: { label: string }
+    skip: { label: string }
+    retry?: { label: string }
+  }
+}
+
+/** 构建决策卡片 HTML（数据区 + 备注输入 + 操作按钮） */
+function buildDecisionCard(params: DecisionCardParams): string {
+  const { nodeId, nodeName, taskType, companyCode, instruction, error, retryCount, options } = params
+
+  // 状态标签
+  const statusTag = error
+    ? '<span style="background:#fce4ec;color:#c62828;font-size:10px;padding:2px 6px;border-radius:3px;margin-left:8px">异常</span>'
+    : '<span style="background:#e8f5e9;color:#2e7d32;font-size:10px;padding:2px 6px;border-radius:3px;margin-left:8px">待确认</span>'
+
+  // 数据区
+  let bodyHtml = ''
+  if (error) {
+    const retryLabel = retryCount ? `（第 ${retryCount} 次重试）` : ''
+    bodyHtml = `<div style="background:#fff5f5;border:1px solid #ffcdd2;border-radius:4px;padding:8px;font-size:11px;color:#c62828">⚠️ ${error}${retryLabel}</div>`
+  } else if (instruction) {
+    bodyHtml = `<div style="font-size:11px;color:#555;line-height:1.6">${instruction}</div>`
+  }
+
+  // 按钮
+  const buttons: string[] = []
+  if (options.approve) {
+    buttons.push(buildActionButton(options.approve.label, 'approve', true, false))
+  }
+  if (options.retry) {
+    buttons.push(buildActionButton(options.retry.label, 'retry', false, false))
+  }
+  if (options.skip) {
+    buttons.push(buildActionButton(options.skip.label, 'skip', false, true))
+  }
+
+  // 分割 script 标签避免解析问题
+  const scriptClose = '</scr' + 'ipt>'
+
+  return `<div style="border:1px solid #e8e8e8;border-radius:8px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif">
+  <div style="padding:10px 12px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center">
+    <span style="background:#e8600a;color:#fff;font-size:10px;padding:2px 6px;border-radius:3px;font-weight:600">${nodeId}</span>
+    <span style="font-size:13px;font-weight:500;margin-left:8px;color:#333">${nodeName}</span>
+    ${statusTag}
+  </div>
+  <div style="padding:10px 12px">
+    ${bodyHtml}
+  </div>
+  <div style="padding:10px 12px;border-top:1px solid #f0f0f0;background:#fafafa">
+    <input type="text" id="remark-${nodeId}" placeholder="备注（选填）" style="width:100%;padding:6px 10px;border:1px solid #e0e0e0;border-radius:4px;font-size:11px;margin-bottom:8px;outline:none;box-sizing:border-box" onfocus="this.style.borderColor='#e8600a'" onblur="this.style.borderColor='#e0e0e0'" />
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${buttons.join('')}
+    </div>
+  </div>
+</div>
+<script>
+function submitDecision(decision) {
+  var remark = document.getElementById('remark-${nodeId}').value || '';
+  parent.postMessage({type:'action', actionId: decision + ':${companyCode}:${nodeId}', remark: remark}, '*');
+}
+${scriptClose}`
+}
+
+/** 构建单个操作按钮 */
+function buildActionButton(label: string, decision: string, primary: boolean, danger: boolean): string {
   let style: string
   if (primary) {
     style = 'padding:6px 14px;background:#e8600a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px'
@@ -108,5 +171,13 @@ function buildButton(actionId: string, label: string, primary: boolean, danger =
   } else {
     style = 'padding:6px 14px;border:1px solid #d0d0d0;background:#fff;border-radius:4px;cursor:pointer;font-size:12px'
   }
+  return `<button style="${style}" onclick="submitDecision('${decision}')">${label}</button>`
+}
+
+/** 构建简单按钮（用于未初始化提示等非决策场景） */
+function buildSimpleButton(actionId: string, label: string, primary: boolean): string {
+  const style = primary
+    ? 'padding:8px 16px;background:#e8600a;color:#fff;border:none;border-radius:18px;cursor:pointer;font-size:12px'
+    : 'padding:8px 16px;background:#fff;border:1px solid #e0e0e0;border-radius:18px;cursor:pointer;font-size:12px'
   return `<button style="${style}" onclick="parent.postMessage({type:'action',actionId:'${actionId}'},'*')">${label}</button>`
 }
