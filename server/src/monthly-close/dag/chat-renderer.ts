@@ -51,6 +51,7 @@ export function renderNotify(notify: NodeNotify & { companyCode: string }): stri
     instruction: data?.instruction as string | undefined,
     error: data?.error as string | undefined,
     retryCount: data?.retryCount as number | undefined,
+    widgetHtml: data?.widgetHtml as string | undefined,
     options,
   })
 
@@ -97,6 +98,7 @@ interface DecisionCardParams {
   instruction?: string
   error?: string
   retryCount?: number
+  widgetHtml?: string
   options: {
     approve: { label: string }
     skip: { label: string }
@@ -106,20 +108,24 @@ interface DecisionCardParams {
 
 /** 构建决策卡片 HTML（数据区 + 备注输入 + 操作按钮） */
 function buildDecisionCard(params: DecisionCardParams): string {
-  const { nodeId, nodeName, taskType, companyCode, instruction, error, retryCount, options } = params
+  const { nodeId, nodeName, taskType, companyCode, instruction, error, retryCount, options, widgetHtml } = params
 
   // 状态标签
   const statusTag = error
     ? '<span style="background:#fce4ec;color:#c62828;font-size:10px;padding:2px 6px;border-radius:3px;margin-left:8px">异常</span>'
     : '<span style="background:#e8f5e9;color:#2e7d32;font-size:10px;padding:2px 6px;border-radius:3px;margin-left:8px">待确认</span>'
 
-  // 数据区
-  let bodyHtml = ''
-  if (error) {
+  // 数据区：优先使用节点自带的 widgetHtml（动态渲染），否则 fallback
+  let bodyHtml: string
+  if (widgetHtml) {
+    bodyHtml = widgetHtml
+  } else if (error) {
     const retryLabel = retryCount ? `（第 ${retryCount} 次重试）` : ''
     bodyHtml = `<div style="background:#fff5f5;border:1px solid #ffcdd2;border-radius:4px;padding:8px;font-size:11px;color:#c62828">⚠️ ${error}${retryLabel}</div>`
   } else if (instruction) {
     bodyHtml = `<div style="font-size:11px;color:#555;line-height:1.6">${instruction}</div>`
+  } else {
+    bodyHtml = '<div style="font-size:11px;color:#888">请确认并完成此步骤。</div>'
   }
 
   // 按钮

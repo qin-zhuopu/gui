@@ -101,38 +101,63 @@
 
 ## 决策卡片 HTML 结构
 
+每个节点的卡片内容由 mock executor 返回的 `data.widgetHtml` 决定——**不是固定模板，而是根据节点数据动态渲染**。
+
+```
+mock-executor.ts
+  → 返回 { widgetHtml: "节点特有的 HTML 片段", error?, instruction? }
+
+chat-renderer.ts → buildDecisionCard()
+  → 组装：Header（节点标识）+ Body（widgetHtml）+ Footer（备注+按钮）
+```
+
+### 各节点的卡片数据区内容
+
+| 节点 | 数据区渲染 |
+|------|-----------|
+| Z10 记账凭证录入 | 检查要点清单（4项）+ 统计摘要（156张/¥12,450,000） |
+| Z11 凭证审核（首次） | 异常凭证表格（3行：凭证号/问题/金额）+ AI 建议 |
+| Z11 凭证审核（重试） | 剩余异常表格（1行）+ 跳过建议 |
+| Z12 费用计提 | 计提明细表格（4行：科目/金额/状态）+ 合计 |
+| Z13 折旧摊销 | 双列数字卡片（固定资产¥125,000 / 无形资产¥38,000）+ 凭证号 |
+| Z16 期末调整 | 已完成项清单 + 待确认提示 |
+
+### 卡片整体结构
+
 ```html
-<!-- show-widget 围栏内的 widget_code -->
 <div class="decision-card">
-  <!-- 数据区 -->
+  <!-- Header：节点标识 + 名称 + 状态标签 -->
   <div class="card-header">
     <span class="node-badge">Z11</span>
     <span class="node-name">凭证审核</span>
     <span class="status-tag error">异常</span>
   </div>
+
+  <!-- Body：数据区（由 widgetHtml 动态渲染，每个节点不同） -->
   <div class="card-body">
-    <p>发现 3 张凭证异常：</p>
-    <table>...</table>
+    <!-- Z11 示例：异常凭证表格 + AI 建议 -->
+    <table>凭证号 | 问题 | 金额</table>
+    <div class="ai-tip">💡 建议：#1042 差额通常为尾差...</div>
   </div>
 
-  <!-- 决策区 -->
+  <!-- Footer：决策输入区（统一结构） -->
   <div class="card-footer">
-    <input type="text" class="remark-input" placeholder="备注（选填）" id="remark-{nodeId}" />
-    <div class="action-buttons">
-      <button class="btn-primary" onclick="submit('approve')">同意</button>
-      <button class="btn-default" onclick="submit('retry')">已修复请重试</button>
-      <button class="btn-danger" onclick="submit('skip')">跳过</button>
+    <input placeholder="备注（选填）" />
+    <div class="buttons">
+      <button onclick="submitDecision('approve')">同意</button>
+      <button onclick="submitDecision('retry')">已修复请重试</button>
+      <button onclick="submitDecision('skip')">跳过</button>
     </div>
   </div>
 </div>
-
-<script>
-function submit(decision) {
-  const remark = document.getElementById('remark-{nodeId}').value
-  parent.postMessage({type:'action', actionId: decision + ':{companyCode}:{nodeId}', remark}, '*')
-}
-</script>
 ```
+
+### 设计原则
+
+1. **数据区动态渲染** — 每个节点的 `widgetHtml` 不同，由 mock executor（或真实业务逻辑）生成
+2. **决策区统一结构** — 备注输入框 + 按钮组，所有节点一致
+3. **高密度信息** — 卡片内用表格、数字卡片、清单等紧凑布局，一屏说清问题
+4. **全部是 show-widget 围栏** — 前端不写死任何 UI，所有卡片都是后端生成的 HTML
 
 ## 渲染机制
 
