@@ -174,6 +174,59 @@ chat-renderer.ts → buildDecisionCard()
   → 前端监听 → 提交决策到后端
 ```
 
+## data-testid 清单（E2E 断言用）
+
+### 页面级
+
+| testid | 元素 | 用途 |
+|--------|------|------|
+| `mc-dag-page` | 根容器 | 页面渲染验证 |
+| `dag-header` | 头部 | — |
+| `dag-title` | 标题 | 断言 = "财务月结" |
+| `dag-reset-btn` | 重置按钮 | 调试操作 |
+| `dag-messages` | 消息列表区 | 文本断言 |
+| `dag-welcome` | 欢迎消息 | 初始状态 |
+| `dag-input-area` | 输入区 | — |
+| `dag-input` | 输入框 | 用户输入 |
+| `dag-send-btn` | 发送按钮 | — |
+| `dag-suggestion-init` | 初始化建议按钮 | 首次操作 |
+
+### 决策按钮（DAG 版直接渲染）
+
+| testid 格式 | 示例 | 用途 |
+|------------|------|------|
+| `action-{decision}:{companyCode}:{nodeId}` | `action-approve:C001:Z10` | 点击提交决策 |
+
+### Widget 渲染（SSE 流版）
+
+| testid | 元素 | 用途 |
+|--------|------|------|
+| `streaming-message-container` | StreamingMessage 根 | 流式消息渲染 |
+| `text-segment-{index}` | 文本段 | 纯文本内容 |
+| `widget-renderer-{title}` | WidgetRenderer 容器 | widget 渲染 |
+| `widget-iframe` | iframe | 沙箱容器 |
+| `streaming-dots-indicator` | 流式加载指示器 | 加载中状态 |
+
+### iframe 内部（通过 frame.locator 定位）
+
+| 选择器 | 元素 | 用途 |
+|--------|------|------|
+| `#__root` | widget 根容器 | 内容渲染验证 |
+| `#remark-{nodeId}` | 备注输入框 | 用户输入备注 |
+| `button` | 操作按钮 | 点击提交决策 |
+| `[data-testid="widget-root"]` | widget 根 | — |
+| `[data-testid="widget-content"]` | finalize 后的内容容器 | — |
+
+## 设计原则总结
+
+1. **数据结构先行** — 先定义 `NodeSchema`（dataFields + decisionForm），再写 mock 和渲染
+2. **数据与渲染分离** — `node-schemas.ts`（数据）、`widget-builder.ts`（HTML）、`chat-renderer.ts`（组装）各司其职
+3. **通用接口暴露** — `/api/mc/schema`、`/api/mc/mock-data`、`/api/mc/widget-preview` 与业务无关
+4. **Mock 即契约** — mock 数据必须符合 schema 字段定义，单元测试验证
+5. **Widget 全部是 show-widget 围栏** — 前端不写死业务 UI，所有卡片由后端根据数据动态生成
+6. **高密度信息** — 卡片用表格/数字卡片/清单紧凑布局，一屏说清问题和决策
+7. **备注统一** — 所有决策卡片都有备注输入框，用户可选填理由
+
 ## 通道说明
 
 | 通道 | 方向 | 用途 |

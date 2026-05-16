@@ -280,3 +280,90 @@ writer.done()
 | # | 用例 | 验证点 |
 |---|------|--------|
 | 19-25 | 7 种典型 Markdown 输入 | 拼接后严格等于原始输入 |
+
+
+## 节点数据结构 + Widget 渲染（`server/tests/node-schemas.spec.ts`）
+
+### 架构
+
+```
+node-schemas.ts（数据结构定义 + mock 数据）
+  ├─ NODE_SCHEMAS: 每个节点的 dataFields + decisionForm
+  ├─ Z10Data/Z11Data/...: TypeScript 接口
+  └─ getMockNodeData(nodeId): 返回结构化 mock 数据
+        ↓
+widget-builder.ts（数据 → HTML）
+  └─ buildWidgetHtml(nodeId, data): 根据数据结构渲染 HTML
+        ↓
+mock-executor.ts（组装 NodeResult）
+  └─ { data: { ...mockData, widgetHtml } }
+        ↓
+chat-renderer.ts（嵌入决策卡片）
+  └─ buildDecisionCard(): Header + Body(widgetHtml) + Footer(备注+按钮)
+        ↓
+streamMarkdown(res, markdown) → SSE token 流
+```
+
+### 设计原则
+
+1. **数据结构先行** — 每个节点先定义 `NodeSchema`（dataFields + decisionForm），再写 mock 数据和渲染逻辑
+2. **数据与渲染分离** — `node-schemas.ts` 只管数据结构，`widget-builder.ts` 只管 HTML 渲染，互不耦合
+3. **通用接口暴露** — 通过 `/api/mc/schema`、`/api/mc/mock-data`、`/api/mc/widget-preview` 可获取任意节点的结构定义和渲染结果
+4. **Mock 即契约** — mock 数据必须符合 schema 定义的字段，单元测试验证这一点
+5. **Widget 全部是 show-widget 围栏** — 前端不写死任何业务 UI，所有卡片都是后端根据数据结构动态生成的 HTML
+
+### 通用接口
+
+| 端点 | 用途 | 返回 |
+|------|------|------|
+| `GET /api/mc/schema?nodeId=Z11` | 获取节点数据字段 + 决策表单定义 | `{ dataFields, decisionForm }` |
+| `GET /api/mc/schema` | 获取所有节点的 schema | `Record<nodeId, NodeSchema>` |
+| `GET /api/mc/mock-data?nodeId=Z11` | 获取节点的结构化 mock 数据 | 符合 schema 的 JSON |
+| `GET /api/mc/widget-preview?nodeId=Z11` | 获取渲染后的 HTML + 原始数据 | `{ html, rawData }` |
+
+### 测试清单（25 用例）
+
+**Schema 定义完整性（5 用例）**
+
+| # | 用例 | 验证点 |
+|---|------|--------|
+| 1 | 所有需要人工决策的节点都有 schema | Z10/Z11/Z12/Z13/Z16 |
+| 2 | 每个 schema 都有 dataFields 和 decisionForm | 结构完整 |
+| 3 | manual-confirm 节点有 approve + skip | 无 retry |
+| 4 | check-retry 节点有 approve + skip + retry | 三个选项 |
+| 5 | dataFields 每个字段都有 key/label/type/description | 字段规范 |
+
+**Mock 数据符合 Schema（6 用例）**
+
+| # | 用例 | 验证点 |
+|---|------|--------|
+| 6 | Z10 mock 数据包含所有字段 | voucherCount/totalAmount/checkpoints |
+| 7 | Z11 mock 数据包含异常明细 | errorCount/errors[]/suggestion/retryCount |
+| 8 | Z11 retry 数据 retryCount 递增 | 变量控制 |
+| 9 | Z12 mock 数据包含计提明细 | items[]/totalAmount |
+| 10 | Z13 mock 数据包含折旧和摊销 | depreciation/amortization/voucherIds |
+| 11 | Z16 mock 数据包含已完成项 | completedItems[]/pendingCheck |
+
+**Widget Builder 数据→HTML（7 用例）**
+
+| # | 用例 | 验证点 |
+|---|------|--------|
+| 12 | Z10 widget 包含凭证数和金额 | 数据正确嵌入 HTML |
+| 13 | Z11 widget 包含异常凭证表格 | 表格行数据 |
+| 14 | Z11 retry widget 显示重试次数 | 动态内容 |
+| 15 | Z12 widget 包含计提明细表格 | 科目/金额/状态 |
+| 16 | Z13 widget 包含折旧和摊销金额 | 数字卡片 |
+| 17 | Z16 widget 包含已完成项和待确认提示 | 清单 + 警告 |
+| 18 | 未定义节点返回空字符串 | 边界情况 |
+
+**Chat Renderer 集成（7 用例）**
+
+| # | 用例 | 验证点 |
+|---|------|--------|
+| 19 | renderNotify 输出包含 show-widget 围栏 | 格式正确 |
+| 20 | renderNotify 输出包含节点标识和名称 | Header 渲染 |
+| 21 | renderNotify 输出包含备注输入框 | Footer 渲染 |
+| 22 | renderNotify 输出包含操作按钮 | 按钮文案 + onclick |
+| 23 | check-retry 节点包含 retry 按钮 | 三按钮 |
+| 24 | widget_code 中包含业务数据 | JSON 解析验证 |
+| 25 | 所有节点都能生成有效的 show-widget Markdown | 批量验证 |

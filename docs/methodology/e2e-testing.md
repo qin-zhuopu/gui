@@ -14,6 +14,7 @@
 | `e2e/monthly-close.spec.ts` | 4 | `/monthly-close` | 功能 |
 | `e2e/monthly-close-v2.spec.ts` | 1 | `/monthly-close` | 功能 |
 | `e2e/monthly-close-dag.spec.ts` | 7 | `/monthly-close-dag` | 功能 |
+| `e2e/monthly-close-dag-widget.spec.ts` | 6 | `/monthly-close-chat` | Widget 渲染 |
 | `e2e/sse-test.spec.ts` | 6 | `/sse-test` | 功能 |
 | `e2e/incomplete-widget.spec.ts` | 7 | `/sse-incomplete` | 功能 |
 
@@ -276,6 +277,17 @@ e2e/
 | 5 | 确认 Z10 → Z11 异常 → 跳过 Z11 → Z12 通知 | 决策提交 → DAG 推进 → 异常通知 → 跳过 → 下一节点 |
 | 6 | 重置按钮清空所有状态 | 重置 → 消息含"任务已重置" |
 | 7 | 页面加载后 SSE 连接建立 | 连接状态指示器显示在线 |
+
+### `monthly-close-dag-widget.spec.ts` — 决策卡片 Widget 渲染（6 用例）
+
+| # | 用例 | 验证点 |
+|---|------|--------|
+| 1 | SSE 流返回 show-widget → iframe 渲染决策卡片 | widget-renderer 可见、iframe 可见、#__root 有内容 |
+| 2 | 决策卡片包含操作按钮 | iframe 内 button 存在、文案含"完成/跳过/重试" |
+| 3 | 决策卡片包含备注输入框 | iframe 内 input#remark-* 可见、placeholder 含"备注" |
+| 4 | 点击按钮触发 postMessage → 前端收到 action | 点击后聊天区新增消息 |
+| 5 | Z10 卡片数据区包含凭证统计 | iframe 内含"156"和"12,450,000" |
+| 6 | streaming-message-container testid 存在 | 流式消息容器可见 |
 
 ### `sse-test.spec.ts` — SSE 完整渲染测试（6 用例）
 
