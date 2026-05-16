@@ -11,7 +11,6 @@ import {
   generatePhase1ActionStream,
   generatePhase2ActionStream,
 } from './events/chat-stream'
-import { getChatConfig } from './config'
 
 @Injectable()
 export class MonthlyCloseService {
@@ -164,100 +163,18 @@ export class MonthlyCloseService {
 
   private chatSessions = new Map<string, ChatSession>()
 
-  /** 设置 SSE 响应头 */
-  private setupSSE(res: Response) {
-    res.setHeader('Content-Type', 'text/event-stream')
-    res.setHeader('Cache-Control', 'no-cache')
-    res.setHeader('Connection', 'keep-alive')
-    res.setHeader('X-Accel-Buffering', 'no')
-    res.flushHeaders()
-  }
-
-
-  /** 创建 SSE 流式输出器（统一切分 Markdown 字符串为 token 逐个输出） */
-  private createStreamWriter(res: Response) {
-    const cfg = getChatConfig()
-
-    /**
-     * 将完整 Markdown 字符串按 token 逐个流式输出
-     * 普通文本按词切分，show-widget 内容按大块切分
-     */
-    const streamMarkdown = async (markdown: string) => {
-      // 先按 show-widget 围栏拆分为段落
-      const parts = markdown.split(/(```show-widget\n[\s\S]*?\n```)/)
-
-      for (const part of parts) {
-        if (part.startsWith('```show-widget')) {
-          // widget 块：围栏标记 + JSON 按大块输出
-          const lines = part.split('\n')
-          // 第一行: ```show-widget
-          res.write(`data: ${JSON.stringify(lines[0] + '\n')}\n\n`)
-          await new Promise(r => setTimeout(r, cfg.widgetDelay))
-
-          // 中间: JSON 内容，按 ~100 字符切分
-          const jsonContent = lines.slice(1, -1).join('\n')
-          const chunkSize = 100
-          for (let i = 0; i < jsonContent.length; i += chunkSize) {
-            res.write(`data: ${JSON.stringify(jsonContent.slice(i, i + chunkSize))}\n\n`)
-            await new Promise(r => setTimeout(r, cfg.widgetDelay))
-          }
-
-          // 最后一行: ```
-          res.write(`data: ${JSON.stringify('\n' + lines[lines.length - 1] + '\n')}\n\n`)
-          await new Promise(r => setTimeout(r, cfg.widgetDelay))
-        } else if (part) {
-          // 普通文本：按词/字切分
-          const tokens = part.match(/[\u4e00-\u9fff]|[a-zA-Z0-9_]+|\*{1,2}|[^\S\n]+|\n|./g) || []
-          for (const token of tokens) {
-            res.write(`data: ${JSON.stringify(token)}\n\n`)
-            await new Promise(r => setTimeout(r, cfg.charDelay))
-          }
-        }
-      }
-    }
-
-    const finish = () => {
-      res.write('data: [DONE]\n\n')
-      res.end()
-    }
-
-    return { streamMarkdown, finish }
-  }
-
   /** 纯文本 SSE: 用户发送消息 */
   async chatStart(message: string, companyCode: string | undefined, res: Response) {
-    this.setupSSE(res)
-    const { streamMarkdown, finish } = this.createStreamWriter(res)
-
-    try {
-      // Mock 层：生成完整 Markdown 字符串
-      const markdown = this.generateReply(message, companyCode)
-
-      // SSE 层：统一切分输出
-      await streamMarkdown(markdown)
-    } catch (e) {
-      res.write(`data: ${JSON.stringify(`\n⚠️ 出错了：${(e as Error).message}\n`)}\n\n`)
-    }
-
-    finish()
+    const { streamMarkdown } = await import('../sse')
+    const markdown = this.generateReply(message, companyCode)
+    await streamMarkdown(res, markdown)
   }
 
   /** 纯文本 SSE: 用户操作按钮 */
   async chatAction(companyCode: string, actionId: string, res: Response) {
-    this.setupSSE(res)
-    const { streamMarkdown, finish } = this.createStreamWriter(res)
-
-    try {
-      // Mock 层：生成完整 Markdown 字符串
-      const markdown = await this.generateActionReply(companyCode, actionId)
-
-      // SSE 层：统一切分输出
-      await streamMarkdown(markdown)
-    } catch (e) {
-      res.write(`data: ${JSON.stringify(`\n⚠️ 出错了：${(e as Error).message}\n`)}\n\n`)
-    }
-
-    finish()
+    const { streamMarkdown } = await import('../sse')
+    const markdown = await this.generateActionReply(companyCode, actionId)
+    await streamMarkdown(res, markdown)
   }
 
   // ─── Mock 层：生成完整 Markdown 字符串 ───
