@@ -15,7 +15,7 @@
 
 import { test, expect } from './setup'
 
-const DAG_URL = 'http://localhost:5173/monthly-close-dag'
+const DAG_URL = 'http://localhost:5173/monthly-close-chat'
 
 test.describe('[Happy Path] 月结 DAG — C001 完整流程', () => {
 

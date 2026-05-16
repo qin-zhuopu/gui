@@ -11,7 +11,7 @@
 
 import { test, expect } from './setup'
 
-const DAG_URL = 'http://localhost:5173/monthly-close-dag'
+const DAG_URL = 'http://localhost:5173/monthly-close-chat'
 
 test.describe('月结 DAG 版 — 页面加载', () => {
   test.beforeEach(async ({ page }) => {
