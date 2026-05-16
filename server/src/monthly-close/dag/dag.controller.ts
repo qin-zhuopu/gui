@@ -15,6 +15,9 @@ import { Controller, Get, Post, Query, Body, Res, Req } from '@nestjs/common'
 import { Response, Request } from 'express'
 import { dagService } from './dag-service'
 import { eventBus } from './event-bus'
+import { NODE_SCHEMAS } from './node-schemas'
+import { getMockNodeData } from './node-schemas'
+import { buildWidgetHtml } from './widget-builder'
 
 let clientIdCounter = 0
 
@@ -32,6 +35,32 @@ export class DagController {
     // 连接建立后立即发送当前状态
     const todos = dagService.listTodos()
     res.write(`event: connected\ndata: ${JSON.stringify({ clientId, todos })}\n\n`)
+  }
+
+  /** 获取节点 Schema（数据结构 + 表单定义） */
+  @Get('schema')
+  schema(@Query('nodeId') nodeId?: string) {
+    if (nodeId) {
+      const s = NODE_SCHEMAS[nodeId]
+      if (!s) return { ok: false, error: `节点 ${nodeId} 无 schema 定义` }
+      return { ok: true, data: s }
+    }
+    return { ok: true, data: NODE_SCHEMAS }
+  }
+
+  /** 获取节点的 mock 数据（结构化） */
+  @Get('mock-data')
+  mockData(@Query('nodeId') nodeId: string, @Query('retryCount') retryCount?: string) {
+    const data = getMockNodeData(nodeId, retryCount ? parseInt(retryCount, 10) : 0)
+    return { ok: true, data }
+  }
+
+  /** 获取节点的 widget HTML（根据 mock 数据渲染） */
+  @Get('widget-preview')
+  widgetPreview(@Query('nodeId') nodeId: string, @Query('retryCount') retryCount?: string) {
+    const data = getMockNodeData(nodeId, retryCount ? parseInt(retryCount, 10) : 0)
+    const html = buildWidgetHtml(nodeId, data)
+    return { ok: true, data: { nodeId, html, rawData: data } }
   }
 
   /** 初始化所有公司的月结任务 */

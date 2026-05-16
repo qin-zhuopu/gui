@@ -21,6 +21,7 @@
 | ├ DAG 引擎 | `server/src/workflow/dag-engine.ts` | `dag.spec.ts` → "DAG 引擎" describe |
 | └ DAG 执行器 | `server/src/workflow/dag-runner.ts` | `dag.spec.ts` → "DagRunner" describe |
 | SSE Token 流 | `server/src/sse/markdown-stream.ts` | `server/tests/markdown-stream.spec.ts`（25 用例） |
+| 节点数据结构 + Widget | `server/src/monthly-close/dag/node-schemas.ts` + `widget-builder.ts` | `server/tests/node-schemas.spec.ts`（25 用例） |
 | 月结业务层 | `server/src/monthly-close/dag/` | `dag.spec.ts` → "DagService" describe |
 | ├ DAG 定义 | `server/src/monthly-close/dag/task-definition.ts` | — |
 | ├ Mock 执行器 | `server/src/monthly-close/dag/mock-executor.ts` | — |
@@ -58,7 +59,10 @@ cd server && npx jest tests/dag.spec.ts --forceExit
 # 单元测试 — Markdown SSE 流（25 用例，~6s）
 cd server && npx jest tests/markdown-stream.spec.ts --forceExit
 
-# 单元测试 — 全部（53 用例）
+# 单元测试 — 节点 Schema + Widget（25 用例，~4s）
+cd server && npx jest tests/node-schemas.spec.ts --forceExit
+
+# 单元测试 — 全部（78 用例）
 cd server && npx jest --forceExit
 
 # E2E 全部（29 用例，~60s，需要 Chrome+前端+后端已启动）

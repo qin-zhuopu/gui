@@ -6,6 +6,7 @@
 |------|------|--------|----------|
 | `server/tests/dag.spec.ts` | Jest + ts-jest | 28 | `cd server && npx jest tests/dag.spec.ts --forceExit` |
 | `server/tests/markdown-stream.spec.ts` | Jest + ts-jest | 25 | `cd server && npx jest tests/markdown-stream.spec.ts --forceExit` |
+| `server/tests/node-schemas.spec.ts` | Jest + ts-jest | 25 | `cd server && npx jest tests/node-schemas.spec.ts --forceExit` |
 
 ## 核心原则
 
