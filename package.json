@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:list": "bash scripts/e2e-list.sh",
+    "test:e2e:list": "node scripts/e2e-list.mjs",
     "test:e2e:file": "playwright test"
   },
   "dependencies": {
