@@ -31,6 +31,11 @@ const routes: RouteRecordRaw[] = [
     path: '/monthly-close-chat',
     name: 'MonthlyCloseChat',
     component: () => import('../views/MonthlyCloseChat.vue')
+  },
+  {
+    path: '/monthly-close-dag',
+    name: 'MonthlyCloseDag',
+    component: () => import('../views/MonthlyCloseDag.vue')
   }
 ]
 

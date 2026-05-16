@@ -12,6 +12,10 @@ const goToWidgetDemo = () => {
 const goToMonthlyClose = () => {
   router.push('/monthly-close')
 }
+
+const goToMonthlyCloseDag = () => {
+  router.push('/monthly-close-dag')
+}
 </script>
 
 <template>
@@ -73,6 +77,26 @@ const goToMonthlyClose = () => {
           </ul>
           <el-button type="warning" @click="goToMonthlyClose" size="large" data-testid="go-to-monthly-close-button">
             进入应用
+            <el-icon style="margin-left: 4px"><ArrowRight /></el-icon>
+          </el-button>
+        </el-card>
+
+        <el-card style="margin-top: 20px" data-testid="monthly-close-dag-card">
+          <template #header>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span>财务月结 (DAG 引擎)</span>
+              <el-tag type="danger">新架构</el-tag>
+            </div>
+          </template>
+          <p>通用 DAG 工作流引擎 + SSE 长连接推送：</p>
+          <ul class="feature-list">
+            <li>🔄 通用 DAG 引擎（状态机 + 拓扑排序）</li>
+            <li>📡 SSE 长连接（断线自动重连 + 事件补发）</li>
+            <li>🧩 16 节点 DAG 编排（并行 + 依赖）</li>
+            <li>🤖 通知驱动的 Human-in-the-Loop</li>
+          </ul>
+          <el-button type="danger" @click="goToMonthlyCloseDag" size="large" data-testid="go-to-dag-button">
+            进入 DAG 版
             <el-icon style="margin-left: 4px"><ArrowRight /></el-icon>
           </el-button>
         </el-card>

@@ -1,0 +1,294 @@
+/**
+ * DAG 驱动的月结聊天 composable
+ *
+ * 核心逻辑：
+ * 1. 通过 SSE 长连接接收后端推送（notify/node_done/task_complete）
+ * 2. 用户操作通过 HTTP POST 提交决策
+ * 3. 前端只负责渲染消息和转发操作，不维护业务状态
+ */
+
+import { ref, computed } from 'vue'
+import { useEventSource } from './useEventSource'
+import type { SSEEventHandler } from './useEventSource'
+
+const API_PORT = import.meta.env.VITE_DEV_SERVER_PORT || 3001
+const API_BASE = `http://localhost:${API_PORT}/api/mc`
+
+export interface ChatMsg {
+  id: string
+  role: 'ai' | 'user' | 'system'
+  content: string
+  /** 操作按钮（notify 消息附带） */
+  actions?: ActionButton[]
+  timestamp: number
+}
+
+export interface ActionButton {
+  id: string
+  label: string
+  variant?: 'primary' | 'default' | 'danger'
+}
+
+/** 公司任务摘要 */
+interface CompanyTaskSummary {
+  companyCode: string
+  companyName: string
+  taskId: string
+  nodeCount: number
+  pendingHumanNodes: string[]
+  completedNodes: number
+  skippedNodes: number
+}
+
+let msgCounter = 0
+function genId(): string {
+  return 'msg-' + (++msgCounter) + '-' + Date.now().toString(36)
+}
+
+export function useDagChat() {
+  const messages = ref<ChatMsg[]>([])
+  const currentCompany = ref<{ code: string; name: string } | null>(null)
+  const todos = ref<CompanyTaskSummary[]>([])
+  const initialized = ref(false)
+  const loading = ref(false)
+
+  /** 添加 AI 消息 */
+  function addAiMsg(content: string, actions?: ActionButton[]): void {
+    messages.value.push({
+      id: genId(),
+      role: 'ai',
+      content,
+      actions,
+      timestamp: Date.now(),
+    })
+  }
+
+  /** 添加系统消息 */
+  function addSystemMsg(content: string): void {
+    messages.value.push({
+      id: genId(),
+      role: 'system',
+      content,
+      timestamp: Date.now(),
+    })
+  }
+
+  /** 添加用户消息 */
+  function addUserMsg(content: string): void {
+    messages.value.push({
+      id: genId(),
+      role: 'user',
+      content,
+      timestamp: Date.now(),
+    })
+  }
+
+  /** SSE 事件处理 */
+  const handleSSEEvent: SSEEventHandler = (type, data: any) => {
+    switch (type) {
+      case 'connected':
+        if (data.todos) {
+          todos.value = data.todos
+        }
+        break
+
+      case 'notify': {
+        // 节点需要人工决策
+        const { companyCode, nodeId, nodeName, taskType, options, data: nodeData } = data
+        if (currentCompany.value?.code !== companyCode) break
+
+        let content = `**[${nodeId}] ${nodeName}** 需要您确认。`
+        if (nodeData?.error) {
+          content += `\n\n⚠️ ${nodeData.error}`
+        }
+        if (nodeData?.instruction) {
+          content += `\n\n${nodeData.instruction}`
+        }
+
+        const actions: ActionButton[] = []
+        if (options.approve) {
+          actions.push({ id: `approve:${companyCode}:${nodeId}`, label: options.approve.label, variant: 'primary' })
+        }
+        if (options.retry) {
+          actions.push({ id: `retry:${companyCode}:${nodeId}`, label: options.retry.label })
+        }
+        if (options.skip) {
+          actions.push({ id: `skip:${companyCode}:${nodeId}`, label: options.skip.label, variant: 'danger' })
+        }
+
+        addAiMsg(content, actions)
+        break
+      }
+
+      case 'node_done': {
+        const { companyCode, nodeId, name, state } = data
+        if (currentCompany.value?.code !== companyCode) break
+        const icon = state === 'dn' ? '✅' : '⏭'
+        addSystemMsg(`${icon} **[${nodeId}]** ${name} 已完成`)
+        break
+      }
+
+      case 'task_complete': {
+        const { companyCode, companyName, nodeCount, skippedCount } = data
+        if (currentCompany.value?.code !== companyCode) break
+        addAiMsg(`🎉 **${companyName} (${companyCode}) 月结流程已全部完成**，共 ${nodeCount} 个节点，其中 ${skippedCount} 个跳过。如需继续，请处理下一家公司。`)
+        break
+      }
+
+      case 'task_started': {
+        const { companyCode, companyName } = data
+        if (currentCompany.value?.code !== companyCode) break
+        addAiMsg(`好的，正在启动 **${companyName}** 的月结流程。`)
+        break
+      }
+
+      case 'task_reset':
+        if (data.companies) {
+          todos.value = data.companies
+        }
+        break
+    }
+  }
+
+  // 建立 SSE 长连接
+  const { connected, reconnectCount, reconnect } = useEventSource(handleSSEEvent)
+
+  /** 初始化月结任务 */
+  async function initTasks(): Promise<void> {
+    loading.value = true
+    try {
+      const res = await fetch(`${API_BASE}/init`, { method: 'POST' })
+      const result = await res.json()
+      if (result.ok) {
+        initialized.value = true
+        todos.value = result.data
+
+        const companies = result.data as CompanyTaskSummary[]
+        let content = `月结任务已初始化。当前 ${companies.length} 家公司待处理：\n\n`
+        content += '| 公司 | 编码 | 状态 |\n|------|------|------|\n'
+        for (const c of companies) {
+          content += `| ${c.companyName} | ${c.companyCode} | 待处理 |\n`
+        }
+        content += '\n输入公司编码开始处理。'
+        addAiMsg(content)
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  /** 启动某公司的月结 */
+  async function startCompany(companyCode: string): Promise<void> {
+    const company = todos.value.find(t => t.companyCode === companyCode)
+    if (!company) {
+      addAiMsg(`未找到公司编码 ${companyCode}，请确认后重试。`)
+      return
+    }
+
+    currentCompany.value = { code: company.companyCode, name: company.companyName }
+    addUserMsg(`处理 ${companyCode} 月结`)
+
+    loading.value = true
+    try {
+      await fetch(`${API_BASE}/start`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companyCode }),
+      })
+    } finally {
+      loading.value = false
+    }
+  }
+
+  /** 提交决策（按钮点击） */
+  async function submitAction(actionId: string): Promise<void> {
+    const [decision, companyCode, nodeId] = actionId.split(':')
+    if (!decision || !companyCode || !nodeId) return
+
+    // 显示用户操作
+    const labels: Record<string, string> = { approve: '确认完成', skip: '跳过', retry: '已修复请重试' }
+    addUserMsg(`[${nodeId}] ${labels[decision] || decision}`)
+
+    loading.value = true
+    try {
+      await fetch(`${API_BASE}/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companyCode, nodeId, decision }),
+      })
+    } finally {
+      loading.value = false
+    }
+  }
+
+  /** 处理用户文本输入 */
+  async function handleInput(text: string): Promise<void> {
+    const msg = text.trim()
+    if (!msg) return
+
+    // 意图识别
+    if (/初始化|待办|任务列表/.test(msg)) {
+      addUserMsg(msg)
+      await initTasks()
+      return
+    }
+
+    // 匹配公司编码
+    const codeMatch = msg.match(/C\d{3}/i)
+    if (codeMatch) {
+      const code = codeMatch[0].toUpperCase()
+      await startCompany(code)
+      return
+    }
+
+    // 匹配"重置"
+    if (/重置|重新开始/.test(msg)) {
+      addUserMsg(msg)
+      await resetTasks()
+      return
+    }
+
+    // 默认
+    addUserMsg(msg)
+    if (!initialized.value) {
+      addAiMsg('请先初始化月结任务。', [{ id: 'init', label: '初始化月结任务', variant: 'primary' }])
+    } else {
+      addAiMsg('请输入公司编码（如 C001）开始处理月结。')
+    }
+  }
+
+  /** 重置所有任务 */
+  async function resetTasks(): Promise<void> {
+    loading.value = true
+    try {
+      const res = await fetch(`${API_BASE}/reset`, { method: 'POST' })
+      const result = await res.json()
+      if (result.ok) {
+        messages.value = []
+        msgCounter = 0
+        currentCompany.value = null
+        initialized.value = true
+        todos.value = result.data
+        addAiMsg('任务已重置。所有公司的月结流程已恢复到初始状态。')
+      }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  return {
+    messages,
+    currentCompany,
+    todos,
+    initialized,
+    loading,
+    connected,
+    reconnectCount,
+    initTasks,
+    startCompany,
+    submitAction,
+    handleInput,
+    resetTasks,
+    reconnect,
+  }
+}
