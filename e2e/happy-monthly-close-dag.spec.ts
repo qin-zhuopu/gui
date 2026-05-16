@@ -36,8 +36,15 @@ test.describe('[Happy Path] 月结 DAG — C001 完整流程', () => {
 
     const messages = page.getByTestId('dag-messages')
     await expect(messages).toContainText('月结任务已初始化')
-    await expect(messages).toContainText('C001')
-    await expect(messages).toContainText('杰瑞集团总部')
+
+    // 公司列表在 show-widget iframe 中渲染
+    const widgetIframe = page.getByTestId('widget-iframe')
+    await expect(widgetIframe.first()).toBeVisible({ timeout: 5000 })
+    const frame = await widgetIframe.first().contentFrame()
+    expect(frame).toBeTruthy()
+    const iframeContent = await frame!.locator('#__root').innerHTML()
+    expect(iframeContent).toContain('C001')
+    expect(iframeContent).toContain('杰瑞集团总部')
 
     // ═══ 第三步：启动 C001 月结 ═══
     const input = page.getByTestId('dag-input')

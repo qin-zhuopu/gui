@@ -22,11 +22,16 @@ interface CompanyTaskSummary {
 /** 初始化成功后的回复 */
 export function renderInit(summaries: CompanyTaskSummary[]): string {
   let md = `月结任务已初始化。当前 ${summaries.length} 家公司待处理：\n\n`
-  md += '| 公司 | 编码 | 状态 |\n|------|------|------|\n'
-  for (const s of summaries) {
-    md += `| ${s.companyName} | ${s.companyCode} | 待处理 |\n`
-  }
-  md += '\n输入公司编码开始处理。'
+
+  // 公司列表用 show-widget 渲染为可点击的卡片
+  const rows = summaries.map(s => {
+    return `<div style="display:flex;align-items:center;padding:10px 12px;border:1px solid #e8e8e8;border-radius:8px;margin-bottom:6px;cursor:pointer;transition:all 0.15s" onmouseover="this.style.borderColor='#e8600a';this.style.boxShadow='0 2px 8px rgba(232,96,10,0.1)'" onmouseout="this.style.borderColor='#e8e8e8';this.style.boxShadow='none'" onclick="parent.postMessage({type:'action',actionId:'start-company-${s.companyCode}'},'*')"><div style="flex:1"><div style="font-weight:500;font-size:13px;color:#333">${s.companyName}</div><div style="font-size:11px;color:#999;margin-top:2px">编码：${s.companyCode} · ${s.nodeCount} 个节点</div></div><div style="padding:4px 12px;background:#e8600a;color:#fff;border-radius:4px;font-size:11px">开始月结</div></div>`
+  }).join('')
+
+  const widgetHtml = `<div style="padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif">${rows}</div>`
+  const widgetJson = JSON.stringify({ title: '月结待办', widget_code: widgetHtml })
+  md += `\`\`\`show-widget\n${widgetJson}\n\`\`\`\n`
+
   return md
 }
 

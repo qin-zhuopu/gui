@@ -7,7 +7,7 @@
  * 3. 前端只负责渲染消息和转发操作，不维护业务状态
  */
 
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useEventSource } from './useEventSource'
 import type { SSEEventHandler } from './useEventSource'
 
@@ -165,11 +165,15 @@ export function useDagChat() {
 
         const companies = result.data as CompanyTaskSummary[]
         let content = `月结任务已初始化。当前 ${companies.length} 家公司待处理：\n\n`
-        content += '| 公司 | 编码 | 状态 |\n|------|------|------|\n'
-        for (const c of companies) {
-          content += `| ${c.companyName} | ${c.companyCode} | 待处理 |\n`
-        }
-        content += '\n输入公司编码开始处理。'
+
+        // 用 show-widget 渲染公司列表卡片
+        const rows = companies.map(c => {
+          return `<div style="display:flex;align-items:center;padding:10px 12px;border:1px solid #e8e8e8;border-radius:8px;margin-bottom:6px;cursor:pointer;transition:all 0.15s" onmouseover="this.style.borderColor='#e8600a';this.style.boxShadow='0 2px 8px rgba(232,96,10,0.1)'" onmouseout="this.style.borderColor='#e8e8e8';this.style.boxShadow='none'" onclick="parent.postMessage({type:'action',actionId:'start-company-${c.companyCode}'},'*')"><div style="flex:1"><div style="font-weight:500;font-size:13px;color:#333">${c.companyName}</div><div style="font-size:11px;color:#999;margin-top:2px">编码：${c.companyCode} · ${c.nodeCount} 个节点</div></div><div style="padding:4px 12px;background:#e8600a;color:#fff;border-radius:4px;font-size:11px">开始月结</div></div>`
+        }).join('')
+        const widgetHtml = `<div style="padding:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif">${rows}</div>`
+        const widgetJson = JSON.stringify({ title: '月结待办', widget_code: widgetHtml })
+        content += '```show-widget\n' + widgetJson + '\n```\n'
+
         addAiMsg(content)
       }
     } finally {
@@ -275,6 +279,30 @@ export function useDagChat() {
       loading.value = false
     }
   }
+
+  /** 处理 widget iframe 中按钮的 postMessage */
+  function handlePostMessage(e: MessageEvent) {
+    if (e.data?.type === 'action' && e.data.actionId) {
+      const actionId = e.data.actionId as string
+
+      if (actionId.startsWith('start-company-')) {
+        const code = actionId.replace('start-company-', '')
+        startCompany(code)
+        return
+      }
+
+      // 决策按钮（approve/skip/retry）
+      submitAction(actionId)
+    }
+  }
+
+  onMounted(() => {
+    window.addEventListener('message', handlePostMessage)
+  })
+
+  onUnmounted(() => {
+    window.removeEventListener('message', handlePostMessage)
+  })
 
   return {
     messages,

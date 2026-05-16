@@ -63,10 +63,17 @@ test.describe('月结 DAG 版 — 初始化流程', () => {
     // 应该有 AI 消息包含公司信息
     const messages = page.getByTestId('dag-messages')
     await expect(messages).toContainText('月结任务已初始化')
-    await expect(messages).toContainText('C001')
-    await expect(messages).toContainText('C002')
-    await expect(messages).toContainText('C003')
-    await expect(messages).toContainText('C004')
+
+    // 公司列表在 show-widget iframe 中渲染
+    const widgetIframe = page.getByTestId('widget-iframe')
+    await expect(widgetIframe.first()).toBeVisible({ timeout: 5000 })
+    const frame = await widgetIframe.first().contentFrame()
+    expect(frame).toBeTruthy()
+    const content = await frame!.locator('#__root').innerHTML()
+    expect(content).toContain('C001')
+    expect(content).toContain('C002')
+    expect(content).toContain('C003')
+    expect(content).toContain('C004')
   })
 
   test('输入"待办" → 触发初始化', async ({ page }) => {

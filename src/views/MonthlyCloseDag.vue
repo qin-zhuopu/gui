@@ -2,6 +2,7 @@
 import { nextTick, ref, watch } from 'vue'
 import { useDagChat } from '../composables/useDagChat'
 import type { ActionButton } from '../composables/useDagChat'
+import StreamingMessage from '../components/StreamingMessage.vue'
 
 const {
   messages, currentCompany, initialized, loading, connected, reconnectCount,
@@ -106,7 +107,7 @@ function formatTime(ts: number): string {
             <span class="msg-time">{{ formatTime(msg.timestamp) }}</span>
           </div>
           <div class="msg-bubble ai-bubble">
-            <div v-html="msg.content.replace(/\n/g, '<br>')"></div>
+            <StreamingMessage :content="msg.content" :is-streaming="false" />
             <!-- 操作按钮 -->
             <div v-if="msg.actions && msg.actions.length > 0" class="action-buttons">
               <button
