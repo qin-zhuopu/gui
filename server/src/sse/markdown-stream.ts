@@ -172,7 +172,7 @@ async function tokenizeWidget(res: Response, widget: string, cfg: ChatConfig): P
     await delay(cfg.widgetDelay)
   }
 
-  // 最后一行: ```
-  sendToken(res, '\n' + lines[lines.length - 1] + '\n')
+  // 最后一行: \n```（不带尾部多余换行）
+  sendToken(res, '\n' + lines[lines.length - 1])
   await delay(cfg.widgetDelay)
 }

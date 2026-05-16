@@ -5,6 +5,7 @@
 | 位置 | 框架 | 用例数 | 运行命令 |
 |------|------|--------|----------|
 | `server/tests/dag.spec.ts` | Jest + ts-jest | 28 | `cd server && npx jest tests/dag.spec.ts --forceExit` |
+| `server/tests/markdown-stream.spec.ts` | Jest + ts-jest | 25 | `cd server && npx jest tests/markdown-stream.spec.ts --forceExit` |
 
 ## 核心原则
 
@@ -167,3 +168,114 @@ cd server && npx jest tests/dag.spec.ts --forceExit -t "并行"
 | 3 | listTodos 返回正确数据 | 查询接口 |
 | 4 | getTask 返回任务详情 | 查询接口 |
 | 5 | reset 重新初始化 | 重置接口 |
+
+
+## Markdown → SSE Token 流（`server/src/sse/markdown-stream.ts`）
+
+### 架构
+
+```
+业务方法（返回纯 Markdown 字符串）
+        ↓
+streamMarkdown(res, markdown)  ← 统一入口
+        ↓
+tokenize()  ← 按 show-widget 围栏拆分段落
+  ├─ tokenizeText()   ← 普通文本按词/字切分
+  └─ tokenizeWidget() ← 围栏块按 ~100 字符块切分
+        ↓
+sendToken(res, token)  ← data: JSON\n\n 格式输出
+        ↓
+finish(res)  ← data: [DONE]\n\n + res.end()
+```
+
+### 设计原则
+
+1. **业务层只返回纯 Markdown 字符串** — 不碰 HTTP/SSE/Response
+2. **SSE 层统一切分** — 所有端点复用同一个 `streamMarkdown`
+3. **幂等性** — 所有 token 拼接后严格等于原始输入（无丢失、无多余字符）
+4. **前端渐进式渲染** — token 颗粒度足够细，前端逐个拼接即可实现打字机效果
+
+### 切分规则
+
+| 内容类型 | 切分方式 | token 示例 |
+|---------|---------|-----------|
+| 中文 | 单字 | `你`、`好` |
+| 英文 | 单词 | `hello`、`world` |
+| 空白 | 连续空白为一个 token | `  ` |
+| 换行 | 独立 token | `\n` |
+| Markdown 标记 | 独立 token | `**`、`###` |
+| show-widget 围栏开头 | 独立 token | `` ```show-widget\n `` |
+| show-widget JSON | ≤100 字符块 | `{"title":"...` |
+| show-widget 围栏结尾 | 独立 token | `` \n``` `` |
+
+### API
+
+```typescript
+import { streamMarkdown, streamMarkdownChunks, createMarkdownWriter } from '../sse'
+
+// 方式1：一次性输出完整 Markdown
+async function handler(res: Response) {
+  const markdown = generateBusinessReply()  // 业务方法
+  await streamMarkdown(res, markdown)
+}
+
+// 方式2：多段依次输出
+await streamMarkdownChunks(res, ['第一段', '第二段'])
+
+// 方式3：分步写入
+const writer = createMarkdownWriter(res)
+await writer.write('第一部分')
+await writer.write('第二部分')
+writer.done()
+```
+
+### 测试清单（25 用例）
+
+**SSE 协议（3 用例）**
+
+| # | 用例 | 验证点 |
+|---|------|--------|
+| 1 | 设置正确的 SSE 响应头 | Content-Type/Cache-Control/Connection/X-Accel-Buffering |
+| 2 | 流结束时发送 [DONE] 并调用 end() | 协议完整性 |
+| 3 | 每个 token 都是 data: JSON\n\n 格式 | 格式合规 |
+
+**普通文本切分（6 用例）**
+
+| # | 用例 | 验证点 |
+|---|------|--------|
+| 4 | 中文按单字切分 | `你好世界` → 4 个 token |
+| 5 | 英文按单词切分 | `hello world` → 3 个 token |
+| 6 | 中英混合正确切分 | 各自规则不干扰 |
+| 7 | 换行符作为独立 token | `\n` 不粘连前后文本 |
+| 8 | markdown 标记作为独立 token | `**` 独立 |
+| 9 | 拼接还原原始文本 | 幂等性 |
+
+**show-widget 围栏切分（4 用例）**
+
+| # | 用例 | 验证点 |
+|---|------|--------|
+| 10 | 围栏开头作为独立 token | `` ```show-widget\n `` |
+| 11 | 围栏结尾作为独立 token | `` \n``` `` |
+| 12 | JSON 按块切分（≤100 字符） | 大 JSON 不会一次性输出 |
+| 13 | 拼接还原原始 widget | 幂等性 |
+
+**混合内容（2 用例）**
+
+| # | 用例 | 验证点 |
+|---|------|--------|
+| 14 | 文本在 widget 前后正确切分 | 不互相干扰 |
+| 15 | 多个 widget 块各自独立切分 | 2 个围栏开头 |
+
+**API 变体（3 用例）**
+
+| # | 用例 | 验证点 |
+|---|------|--------|
+| 16 | streamMarkdownChunks 多段输出 | token 连续 |
+| 17 | streamMarkdownChunks 只发一次 DONE | 协议正确 |
+| 18 | createMarkdownWriter write+done | 分步写入 |
+
+**幂等性（7 用例）**
+
+| # | 用例 | 验证点 |
+|---|------|--------|
+| 19-25 | 7 种典型 Markdown 输入 | 拼接后严格等于原始输入 |
