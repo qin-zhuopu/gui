@@ -56,6 +56,7 @@ test.describe('[Happy Path] 月结 DAG — C001 完整流程', () => {
     await expect(messages).toContainText('杰瑞集团总部')
 
     // ═══ 第四步：Z10 记账凭证录入 — 确认完成 ═══
+    // Z10 通知在 show-widget iframe 中渲染
     await expect(messages).toContainText('[Z10] 记账凭证录入')
     const z10Approve = page.getByTestId('action-approve:C001:Z10')
     await expect(z10Approve).toBeVisible()
@@ -64,7 +65,6 @@ test.describe('[Happy Path] 月结 DAG — C001 完整流程', () => {
 
     // ═══ 第五步：Z11 凭证审核 — 异常，选择跳过 ═══
     await expect(messages).toContainText('[Z11] 凭证审核')
-    await expect(messages).toContainText('借贷')
     const z11Skip = page.getByTestId('action-skip:C001:Z11')
     await expect(z11Skip).toBeVisible()
     await z11Skip.click()

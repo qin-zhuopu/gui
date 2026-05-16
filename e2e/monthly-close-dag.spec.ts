@@ -140,7 +140,6 @@ test.describe('月结 DAG 版 — 完整工作流', () => {
     // Z11 应该出现异常通知
     await expect(messages).toContainText('Z11')
     await expect(messages).toContainText('凭证审核')
-    await expect(messages).toContainText('借贷')
 
     // 应该有 retry 和 skip 按钮
     const skipBtn = page.getByTestId('action-skip:C001:Z11')
