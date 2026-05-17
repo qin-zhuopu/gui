@@ -156,15 +156,25 @@ class DagService {
       optionLabels: OPTION_LABELS,
 
       executor: async (nodeId, taskType) => {
-        // check-retry 类型支持重试计数
+        // check-retry 类型：Z11 首次用 mockExecutor，retry 后用 mockRetryExecutor
         if (taskType === 'check-retry' && nodeId === 'Z11') {
           const key = retryKey(nodeId)
           const count = this.retryCounts.get(key) || 0
-          const result = await mockRetryExecutor(nodeId, taskType, count)
-          if (result.event === 'need_human') {
-            this.retryCounts.set(key, count + 1)
+          if (count === 0) {
+            // 首次执行：返回完整异常列表
+            const result = await mockExecutor(nodeId, taskType)
+            if (result.event === 'need_human') {
+              this.retryCounts.set(key, 1)
+            }
+            return result
+          } else {
+            // retry 后：返回剩余异常
+            const result = await mockRetryExecutor(nodeId, taskType, count)
+            if (result.event === 'need_human') {
+              this.retryCounts.set(key, count + 1)
+            }
+            return result
           }
-          return result
         }
         return mockExecutor(nodeId, taskType)
       },

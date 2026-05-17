@@ -165,9 +165,102 @@ test.describe('生成式 UI — Widget iframe 渲染', () => {
     const lastFrame = await iframes.last().contentFrame()
     expect(lastFrame).toBeTruthy()
 
-    const html = await lastFrame!.locator('#__root').innerHTML()
-    // Z10 的 mock 数据包含凭证数 156 和金额 12,450,000
+    const root = lastFrame!.locator('#__root')
+    const html = await root.innerHTML()
+
+    // ─── Header 区域 ───
+    // 节点标识 badge
+    expect(html).toContain('Z10')
+    // 节点名称
+    expect(html).toContain('记账凭证录入')
+    // 状态标签
+    expect(html).toContain('待确认')
+
+    // ─── Body 数据区 ───
+    // 检查要点标题
+    expect(html).toContain('检查要点')
+    // 4 个检查项
+    expect(html).toContain('凭证日期')
+    expect(html).toContain('借贷金额')
+    expect(html).toContain('科目使用')
+    expect(html).toContain('附件')
+    // 统计摘要
     expect(html).toContain('156')
     expect(html).toContain('12,450,000')
+
+    // ─── Footer 决策区 ───
+    // 备注输入框
+    const remarkInput = lastFrame!.locator('input[id="remark-Z10"]')
+    await expect(remarkInput).toBeVisible()
+    // 确认完成按钮
+    const approveBtn = lastFrame!.locator('button:has-text("确认完成")')
+    await expect(approveBtn).toBeVisible()
+    // 强制跳过按钮
+    const skipBtn = lastFrame!.locator('button:has-text("强制跳过")')
+    await expect(skipBtn).toBeVisible()
+  })
+})
+
+test.describe('生成式 UI — Z11 异常卡片 DOM 完整性', () => {
+
+  test.beforeEach(async ({ page }) => {
+    await fetch('http://localhost:3001/api/mc/reset', { method: 'POST' })
+    await page.goto(DAG_URL)
+    await page.waitForLoadState('domcontentloaded')
+
+    // 初始化 + 启动 + 确认 Z10 → 触发 Z11
+    await page.getByTestId('dag-suggestion-init').click()
+    await page.waitForTimeout(2000)
+    const input = page.getByTestId('dag-input')
+    await input.fill('C001')
+    await page.getByTestId('dag-send-btn').click()
+    await page.waitForTimeout(4000)
+    // 确认 Z10
+    const iframes = page.getByTestId('widget-iframe')
+    const z10Frame = await iframes.last().contentFrame()
+    await z10Frame!.locator('button:has-text("确认完成")').click()
+    await page.waitForTimeout(3000)
+  })
+
+  test('Z11 异常卡片所有 DOM 元素可见', async ({ page }) => {
+    const iframes = page.getByTestId('widget-iframe')
+    const lastFrame = await iframes.last().contentFrame()
+    expect(lastFrame).toBeTruthy()
+
+    const root = lastFrame!.locator('#__root')
+    const html = await root.innerHTML()
+
+    // ─── Header ───
+    expect(html).toContain('Z11')
+    expect(html).toContain('凭证审核')
+    expect(html).toContain('异常') // 状态标签
+
+    // ─── Body 数据区 ───
+    // 异常标题
+    expect(html).toContain('凭证异常')
+    // 异常表格 - 凭证号
+    expect(html).toContain('#1042')
+    expect(html).toContain('#1078')
+    expect(html).toContain('#1103')
+    // 异常表格 - 问题描述
+    expect(html).toContain('借贷不平')
+    expect(html).toContain('缺少附件')
+    expect(html).toContain('科目使用错误')
+    // 异常表格 - 金额
+    expect(html).toContain('0.01')
+    expect(html).toContain('12,500')
+    // AI 建议
+    expect(html).toContain('建议')
+
+    // ─── Footer 决策区 ───
+    const remarkInput = lastFrame!.locator('input[id="remark-Z11"]')
+    await expect(remarkInput).toBeVisible()
+    // 三个按钮
+    const approveBtn = lastFrame!.locator('button:has-text("同意")')
+    await expect(approveBtn).toBeVisible()
+    const retryBtn = lastFrame!.locator('button:has-text("已修复请重试")')
+    await expect(retryBtn).toBeVisible()
+    const skipBtn = lastFrame!.locator('button:has-text("跳过")')
+    await expect(skipBtn).toBeVisible()
   })
 })
