@@ -21,14 +21,14 @@ const emit = defineEmits<{
 
 const iframeRef = ref<HTMLIFrameElement>()
 const iframeReady = ref(false)
-const iframeHeight = ref(300)
+const iframeHeight = ref(100)
 const heightLocked = ref(false)
 
 // 构建接收器 iframe 的 srcdoc
 const buildReceiverSrcdoc = (isDark: boolean = false): string => {
   const styleBlock = `
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; overflow: hidden; }
     #__root { min-height: 100%; }
     .widget-container { position: relative; }
   `
@@ -204,7 +204,8 @@ const handleIframeMessage = (event: MessageEvent) => {
       }
       break
     case 'widget:resize':
-      iframeHeight.value = event.data.height
+      // 向上取整 + 2px 余量，避免小数精度导致滚动条
+      iframeHeight.value = Math.ceil(event.data.height) + 2
       emit('resize', event.data.height)
       break
     case 'widget:link':
@@ -237,6 +238,7 @@ onMounted(() => {
 <style scoped>
 .widget-renderer {
   width: 100%;
+  min-height: 50px;
   transition: height 0.2s ease-out;
   overflow: hidden;
 }
