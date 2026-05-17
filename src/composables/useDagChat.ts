@@ -45,7 +45,7 @@ function genId(): string {
   return 'msg-' + (++msgCounter) + '-' + Date.now().toString(36)
 }
 
-/** 构建决策卡片 HTML（数据区 + 备注 + 按钮） */
+/** 构建决策卡片 HTML（数据区 + 备注，按钮由外层 Vue 组件渲染） */
 function buildNotifyCard(params: {
   nodeId: string
   nodeName: string
@@ -55,24 +55,11 @@ function buildNotifyCard(params: {
   widgetHtml: string
   options: { approve?: { label: string }; skip?: { label: string }; retry?: { label: string } }
 }): string {
-  const { nodeId, nodeName, companyCode, error, retryCount, widgetHtml, options } = params
+  const { nodeId, nodeName, error, widgetHtml } = params
 
   const statusTag = error
     ? '<span style="background:#fce4ec;color:#c62828;font-size:10px;padding:2px 6px;border-radius:3px;margin-left:8px">异常</span>'
     : '<span style="background:#e8f5e9;color:#2e7d32;font-size:10px;padding:2px 6px;border-radius:3px;margin-left:8px">待确认</span>'
-
-  const buttons: string[] = []
-  if (options.approve) {
-    buttons.push(`<button style="padding:6px 14px;background:#e8600a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px" onclick="submitDecision('approve')">${options.approve.label}</button>`)
-  }
-  if (options.retry) {
-    buttons.push(`<button style="padding:6px 14px;border:1px solid #d0d0d0;background:#fff;border-radius:4px;cursor:pointer;font-size:12px" onclick="submitDecision('retry')">${options.retry.label}</button>`)
-  }
-  if (options.skip) {
-    buttons.push(`<button style="padding:6px 14px;border:1px solid #c62828;color:#c62828;background:#fff;border-radius:4px;cursor:pointer;font-size:12px" onclick="submitDecision('skip')">${options.skip.label}</button>`)
-  }
-
-  const scriptClose = '</scr' + 'ipt>'
 
   return `<div style="border:1px solid #e8e8e8;border-radius:8px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif">
   <div style="padding:10px 12px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center">
@@ -83,19 +70,7 @@ function buildNotifyCard(params: {
   <div style="padding:10px 12px">
     ${widgetHtml}
   </div>
-  <div style="padding:10px 12px;border-top:1px solid #f0f0f0;background:#fafafa">
-    <input type="text" id="remark-${nodeId}" placeholder="备注（选填）" style="width:100%;padding:6px 10px;border:1px solid #e0e0e0;border-radius:4px;font-size:11px;margin-bottom:8px;outline:none;box-sizing:border-box" onfocus="this.style.borderColor='#e8600a'" onblur="this.style.borderColor='#e0e0e0'" />
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      ${buttons.join('')}
-    </div>
-  </div>
-</div>
-<script>
-function submitDecision(decision) {
-  var remark = document.getElementById('remark-${nodeId}').value || '';
-  parent.postMessage({type:'action', actionId: decision + ':${companyCode}:${nodeId}', remark: remark}, '*');
-}
-${scriptClose}`
+</div>`
 }
 
 export function useDagChat() {
@@ -170,7 +145,7 @@ export function useDagChat() {
           if (nodeData?.instruction) content += `\n\n${nodeData.instruction}`
         }
 
-        // 操作按钮（外层 Vue 组件渲染，用于 E2E 测试定位）
+        // 操作按钮（外层 Vue 组件，始终保留用于 E2E 测试和 fallback 操作）
         const actions: ActionButton[] = []
         if (options.approve) {
           actions.push({ id: `approve:${companyCode}:${nodeId}`, label: options.approve.label, variant: 'primary' })
