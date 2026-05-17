@@ -119,9 +119,11 @@ test.describe('月结 DAG 版 — 完整工作流', () => {
     await expect(messages).toContainText('Z10')
     await expect(messages).toContainText('记账凭证录入')
 
-    // 应该有操作按钮
-    const approveBtn = page.getByTestId('action-approve:C001:Z10')
-    await expect(approveBtn).toBeVisible()
+    // 应该有操作按钮（在 iframe 内）
+    const iframes = page.getByTestId('widget-iframe')
+    const lastFrame = await iframes.last().contentFrame()
+    const buttons = lastFrame!.locator('button')
+    await expect(buttons.first()).toBeVisible()
   })
 
   test('确认 Z10 → Z11 异常通知 → 跳过 Z11 → Z12 通知', async ({ page }) => {
@@ -131,8 +133,10 @@ test.describe('月结 DAG 版 — 完整工作流', () => {
     await page.getByTestId('dag-send-btn').click()
     await page.waitForTimeout(3000)
 
-    // 确认 Z10
-    await page.getByTestId('action-approve:C001:Z10').click()
+    // 确认 Z10（通过 iframe 内按钮）
+    let iframes = page.getByTestId('widget-iframe')
+    let lastFrame = await iframes.last().contentFrame()
+    await lastFrame!.locator('button:has-text("确认完成")').click()
     await page.waitForTimeout(2000)
 
     const messages = page.getByTestId('dag-messages')
@@ -141,12 +145,10 @@ test.describe('月结 DAG 版 — 完整工作流', () => {
     await expect(messages).toContainText('Z11')
     await expect(messages).toContainText('凭证审核')
 
-    // 应该有 retry 和 skip 按钮
-    const skipBtn = page.getByTestId('action-skip:C001:Z11')
-    await expect(skipBtn).toBeVisible()
-
-    // 跳过 Z11
-    await skipBtn.click()
+    // 跳过 Z11（通过 iframe 内按钮）
+    iframes = page.getByTestId('widget-iframe')
+    lastFrame = await iframes.last().contentFrame()
+    await lastFrame!.locator('button:has-text("跳过")').click()
     await page.waitForTimeout(2000)
 
     // Z12 应该出现

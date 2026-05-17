@@ -95,11 +95,13 @@ test.describe('生成式 UI — Widget iframe 渲染', () => {
     const lastFrame = await iframes.last().contentFrame()
     expect(lastFrame).toBeTruthy()
 
-    // 备注输入框
+    // 备注输入框必须存在
     const remarkInput = lastFrame!.locator('input[id^="remark-"]')
     await expect(remarkInput.first()).toBeVisible()
+    const placeholder = await remarkInput.first().getAttribute('placeholder')
+    expect(placeholder).toContain('备注')
 
-    // 操作按钮
+    // 操作按钮必须在卡片内（不是外层）
     const buttons = lastFrame!.locator('button')
     const btnCount = await buttons.count()
     expect(btnCount).toBeGreaterThan(0)
@@ -107,6 +109,13 @@ test.describe('生成式 UI — Widget iframe 渲染', () => {
     // 按钮文案
     const allText = await buttons.allTextContents()
     expect(allText.some(t => t.includes('确认完成') || t.includes('跳过'))).toBe(true)
+
+    // 卡片和按钮之间不应有大空白（卡片高度合理）
+    const cardRoot = lastFrame!.locator('#__root > div')
+    const box = await cardRoot.first().boundingBox()
+    expect(box).toBeTruthy()
+    // 卡片内容紧凑：数据区+备注+按钮应该在 400px 以内
+    expect(box!.height).toBeLessThan(400)
   })
 
   test('Z10 卡片数据区包含凭证统计信息', async ({ page }) => {

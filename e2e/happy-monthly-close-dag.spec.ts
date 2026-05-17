@@ -17,6 +17,22 @@ import { test, expect } from './setup'
 
 const DAG_URL = 'http://localhost:5173/monthly-close-chat'
 
+/** 点击最新 widget iframe 内的第 N 个按钮（从 0 开始） */
+async function clickWidgetButton(page: any, buttonIndex: number) {
+  const iframes = page.getByTestId('widget-iframe')
+  const lastFrame = await iframes.last().contentFrame()
+  const buttons = lastFrame.locator('button')
+  await buttons.nth(buttonIndex).click()
+}
+
+/** 点击最新 widget iframe 内文案匹配的按钮 */
+async function clickWidgetButtonByText(page: any, text: string) {
+  const iframes = page.getByTestId('widget-iframe')
+  const lastFrame = await iframes.last().contentFrame()
+  const btn = lastFrame.locator(`button:has-text("${text}")`)
+  await btn.first().click()
+}
+
 test.describe('[Happy Path] 月结 DAG — C001 完整流程', () => {
 
   test('C001 从初始化到流程完成', async ({ page }) => {
@@ -58,30 +74,22 @@ test.describe('[Happy Path] 月结 DAG — C001 完整流程', () => {
     // ═══ 第四步：Z10 记账凭证录入 — 确认完成 ═══
     // Z10 通知在 show-widget iframe 中渲染
     await expect(messages).toContainText('[Z10] 记账凭证录入')
-    const z10Approve = page.getByTestId('action-approve:C001:Z10')
-    await expect(z10Approve).toBeVisible()
-    await z10Approve.click()
+    await clickWidgetButtonByText(page, '确认完成')
     await page.waitForTimeout(2000)
 
     // ═══ 第五步：Z11 凭证审核 — 异常，选择跳过 ═══
     await expect(messages).toContainText('[Z11] 凭证审核')
-    const z11Skip = page.getByTestId('action-skip:C001:Z11')
-    await expect(z11Skip).toBeVisible()
-    await z11Skip.click()
+    await clickWidgetButtonByText(page, '跳过')
     await page.waitForTimeout(2000)
 
     // ═══ 第六步：Z12 费用计提 — 确认完成 ═══
     await expect(messages).toContainText('[Z12] 费用计提')
-    const z12Approve = page.getByTestId('action-approve:C001:Z12')
-    await expect(z12Approve).toBeVisible()
-    await z12Approve.click()
+    await clickWidgetButtonByText(page, '确认完成')
     await page.waitForTimeout(2000)
 
     // ═══ 第七步：Z13 折旧摊销 — 确认完成 ═══
     await expect(messages).toContainText('[Z13] 折旧摊销')
-    const z13Approve = page.getByTestId('action-approve:C001:Z13')
-    await expect(z13Approve).toBeVisible()
-    await z13Approve.click()
+    await clickWidgetButtonByText(page, '确认完成')
     await page.waitForTimeout(2000)
 
     // Z14 + Z15 自动完成，应该有系统消息
@@ -90,9 +98,7 @@ test.describe('[Happy Path] 月结 DAG — C001 完整流程', () => {
 
     // ═══ 第八步：Z16 期末调整 — 确认完成 ═══
     await expect(messages).toContainText('[Z16] 期末调整')
-    const z16Approve = page.getByTestId('action-approve:C001:Z16')
-    await expect(z16Approve).toBeVisible()
-    await z16Approve.click()
+    await clickWidgetButtonByText(page, '确认完成')
     await page.waitForTimeout(4000)
 
     // Z16 完成后，阶段② 的 auto 和 check-retry 节点全部自动通过
