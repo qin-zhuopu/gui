@@ -37,10 +37,11 @@
 |------|---------|---------|
 | DAG 月结页面 | `src/views/MonthlyCloseDag.vue` | `e2e/monthly-close-dag.spec.ts` + `e2e/happy-monthly-close-dag.spec.ts` |
 | DAG 聊天逻辑 | `src/composables/useDagChat.ts` | E2E 覆盖 |
+| ├ 决策卡片构建 | `src/composables/useDagChat.ts` → `buildNotifyCard()` | `e2e/monthly-close-dag-widget.spec.ts`（DOM 断言） |
 | SSE 长连接 | `src/composables/useEventSource.ts` | E2E 覆盖 |
 | 旧版月结聊天 | `src/views/MonthlyCloseChat.vue` | `e2e/monthly-close.spec.ts` |
 | 旧版月结页面 | `src/views/MonthlyClose.vue` | `e2e/monthly-close-v2.spec.ts` |
-| Widget 系统 | `src/components/StreamingMessage.vue` + `WidgetRenderer.vue` | `e2e/widget.spec.ts` + `e2e/sse-test.spec.ts` + `e2e/incomplete-widget.spec.ts` |
+| Widget 系统 | `src/components/StreamingMessage.vue` + `WidgetRenderer.vue` | `e2e/widget.spec.ts` + `e2e/sse-test.spec.ts` + `e2e/incomplete-widget.spec.ts` + `e2e/monthly-close-dag-widget.spec.ts` |
 
 ### E2E 测试基础设施
 
@@ -65,7 +66,7 @@ cd server && npx jest tests/node-schemas.spec.ts --forceExit
 # 单元测试 — 全部（78 用例）
 cd server && npx jest --forceExit
 
-# E2E 全部（29 用例，~60s，需要 Chrome+前端+后端已启动）
+# E2E 全部（30 用例，~60s，需要 Chrome+前端+后端已启动）
 npx playwright test
 
 # E2E 单个 Happy Path

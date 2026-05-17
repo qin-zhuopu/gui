@@ -2,9 +2,9 @@
 
 ## 概览
 
-项目共 **8 个测试文件**，**29 个用例**，使用 Playwright 通过 CDP 连接已运行的 Chrome 浏览器执行。
+项目共 **8 个测试文件**，**30 个用例**，使用 Playwright 通过 CDP 连接已运行的 Chrome 浏览器执行。
 
-**后端单元测试**：28 个用例（状态机 7 + DAG 引擎 5 + DagRunner 11 + DagService 5），详见 [unit-testing.md](./unit-testing.md)。
+**后端单元测试**：78 个用例（DAG 引擎 28 + Markdown SSE 流 25 + 节点 Schema/Widget 25），详见 [unit-testing.md](./unit-testing.md)。
 
 | 文件 | 用例数 | 测试页面 | 类型 |
 |------|--------|----------|------|
@@ -14,7 +14,7 @@
 | `e2e/monthly-close.spec.ts` | 4 | `/monthly-close` | 功能 |
 | `e2e/monthly-close-v2.spec.ts` | 1 | `/monthly-close` | 功能 |
 | `e2e/monthly-close-dag.spec.ts` | 7 | `/monthly-close-dag` | 功能 |
-| `e2e/monthly-close-dag-widget.spec.ts` | 6 | `/monthly-close-chat` | Widget 渲染 |
+| `e2e/monthly-close-dag-widget.spec.ts` | 7 | `/monthly-close-chat` | Widget 渲染 |
 | `e2e/sse-test.spec.ts` | 6 | `/sse-test` | 功能 |
 | `e2e/incomplete-widget.spec.ts` | 7 | `/sse-incomplete` | 功能 |
 
@@ -226,6 +226,7 @@ e2e/
 ├── monthly-close.spec.ts              # 月结旧版（结构化事件）
 ├── monthly-close-v2.spec.ts           # 月结旧版（双栏布局）
 ├── monthly-close-dag.spec.ts          # 月结 DAG 版（分组功能测试）
+├── monthly-close-dag-widget.spec.ts   # 月结 DAG Widget 渲染 + DOM 完整性断言
 ├── sse-test.spec.ts                   # SSE 完整渲染测试
 └── incomplete-widget.spec.ts          # 流式步骤演示
 ```
@@ -278,16 +279,17 @@ e2e/
 | 6 | 重置按钮清空所有状态 | 重置 → 消息含"任务已重置" |
 | 7 | 页面加载后 SSE 连接建立 | 连接状态指示器显示在线 |
 
-### `monthly-close-dag-widget.spec.ts` — 决策卡片 Widget 渲染（6 用例）
+### `monthly-close-dag-widget.spec.ts` — 决策卡片 Widget 渲染（7 用例）
 
 | # | 用例 | 验证点 |
 |---|------|--------|
-| 1 | SSE 流返回 show-widget → iframe 渲染决策卡片 | widget-renderer 可见、iframe 可见、#__root 有内容 |
-| 2 | 决策卡片包含操作按钮 | iframe 内 button 存在、文案含"完成/跳过/重试" |
-| 3 | 决策卡片包含备注输入框 | iframe 内 input#remark-* 可见、placeholder 含"备注" |
-| 4 | 点击按钮触发 postMessage → 前端收到 action | 点击后聊天区新增消息 |
-| 5 | Z10 卡片数据区包含凭证统计 | iframe 内含"156"和"12,450,000" |
-| 6 | streaming-message-container testid 存在 | 流式消息容器可见 |
+| 1 | 初始化后公司列表渲染为 show-widget iframe | widget-renderer 可见、iframe 可见、#__root 含 C001/杰瑞集团总部 |
+| 2 | 公司列表 iframe 内有可点击的"开始月结"按钮 | iframe 内 `[onclick]` 元素 ≥ 4 |
+| 3 | 启动月结后通知卡片渲染为 widget iframe | 多个 iframe、最新含 Z10/记账凭证录入 |
+| 4 | Z10 决策卡片包含备注输入框和操作按钮 | input#remark-* 可见、button 文案含"确认完成/跳过"、卡片高度 < 400px |
+| 5 | 决策卡片 iframe 无滚动条（高度自适应） | renderer 高度 = iframe 高度、高度 > 100、聊天窗口自动滚动到底部 |
+| 6 | Z10 卡片完整 DOM 断言 | card-{Z10} 系列 testid 全部 toBeVisible、数据含 156/12,450,000/检查要点、remark toBeEditable、按钮 toBeEnabled |
+| 7 | Z11 异常卡片所有 DOM 元素可见、可交互、无滚动条 | card-{Z11} 系列 testid 全部 toBeVisible、数据含 #1042/#1078/#1103/借贷不平/缺少附件/科目使用错误、状态文案="异常"、remark toBeEditable、三按钮 toBeEnabled、无 overflow |
 
 ### `sse-test.spec.ts` — SSE 完整渲染测试（6 用例）
 
