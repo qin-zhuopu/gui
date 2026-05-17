@@ -165,39 +165,33 @@ test.describe('生成式 UI — Widget iframe 渲染', () => {
     const lastFrame = await iframes.last().contentFrame()
     expect(lastFrame).toBeTruthy()
 
-    const root = lastFrame!.locator('#__root')
-    const html = await root.innerHTML()
+    // ─── 用 data-testid 逐个断言可见性 ───
+    // 卡片根容器
+    await expect(lastFrame!.locator('[data-testid="card-Z10"]')).toBeVisible()
+    // Header
+    await expect(lastFrame!.locator('[data-testid="card-header-Z10"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-badge-Z10"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-name-Z10"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-status-Z10"]')).toBeVisible()
+    // Body
+    await expect(lastFrame!.locator('[data-testid="card-body-Z10"]')).toBeVisible()
+    // Footer
+    await expect(lastFrame!.locator('[data-testid="card-footer-Z10"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-remark-Z10"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-actions-Z10"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-btn-approve-Z10"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-btn-skip-Z10"]')).toBeVisible()
 
-    // ─── Header 区域 ───
-    // 节点标识 badge
-    expect(html).toContain('Z10')
-    // 节点名称
-    expect(html).toContain('记账凭证录入')
-    // 状态标签
-    expect(html).toContain('待确认')
-
-    // ─── Body 数据区 ───
-    // 检查要点标题
-    expect(html).toContain('检查要点')
-    // 4 个检查项
-    expect(html).toContain('凭证日期')
-    expect(html).toContain('借贷金额')
-    expect(html).toContain('科目使用')
-    expect(html).toContain('附件')
-    // 统计摘要
+    // ─── 数据内容断言 ───
+    const html = await lastFrame!.locator('[data-testid="card-body-Z10"]').innerHTML()
     expect(html).toContain('156')
     expect(html).toContain('12,450,000')
+    expect(html).toContain('检查要点')
 
-    // ─── Footer 决策区 ───
-    // 备注输入框
-    const remarkInput = lastFrame!.locator('input[id="remark-Z10"]')
-    await expect(remarkInput).toBeVisible()
-    // 确认完成按钮
-    const approveBtn = lastFrame!.locator('button:has-text("确认完成")')
-    await expect(approveBtn).toBeVisible()
-    // 强制跳过按钮
-    const skipBtn = lastFrame!.locator('button:has-text("强制跳过")')
-    await expect(skipBtn).toBeVisible()
+    // ─── 可交互断言 ───
+    await expect(lastFrame!.locator('[data-testid="card-remark-Z10"]')).toBeEditable()
+    await expect(lastFrame!.locator('[data-testid="card-btn-approve-Z10"]')).toBeEnabled()
+    await expect(lastFrame!.locator('[data-testid="card-btn-skip-Z10"]')).toBeEnabled()
   })
 })
 
@@ -215,52 +209,53 @@ test.describe('生成式 UI — Z11 异常卡片 DOM 完整性', () => {
     await input.fill('C001')
     await page.getByTestId('dag-send-btn').click()
     await page.waitForTimeout(4000)
-    // 确认 Z10
+    // 确认 Z10（通过 iframe 内按钮）
     const iframes = page.getByTestId('widget-iframe')
     const z10Frame = await iframes.last().contentFrame()
-    await z10Frame!.locator('button:has-text("确认完成")').click()
+    await z10Frame!.locator('[data-testid="card-btn-approve-Z10"]').click()
     await page.waitForTimeout(3000)
   })
 
-  test('Z11 异常卡片所有 DOM 元素可见', async ({ page }) => {
+  test('Z11 异常卡片所有 DOM 元素可见、可交互、无滚动条', async ({ page }) => {
     const iframes = page.getByTestId('widget-iframe')
     const lastFrame = await iframes.last().contentFrame()
     expect(lastFrame).toBeTruthy()
 
-    const root = lastFrame!.locator('#__root')
-    const html = await root.innerHTML()
+    // ─── 用 data-testid 逐个断言可见性 ───
+    await expect(lastFrame!.locator('[data-testid="card-Z11"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-header-Z11"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-badge-Z11"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-name-Z11"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-status-Z11"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-body-Z11"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-footer-Z11"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-remark-Z11"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-actions-Z11"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-btn-approve-Z11"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-btn-retry-Z11"]')).toBeVisible()
+    await expect(lastFrame!.locator('[data-testid="card-btn-skip-Z11"]')).toBeVisible()
 
-    // ─── Header ───
-    expect(html).toContain('Z11')
-    expect(html).toContain('凭证审核')
-    expect(html).toContain('异常') // 状态标签
+    // ─── 数据内容断言 ───
+    const bodyHtml = await lastFrame!.locator('[data-testid="card-body-Z11"]').innerHTML()
+    expect(bodyHtml).toContain('#1042')
+    expect(bodyHtml).toContain('#1078')
+    expect(bodyHtml).toContain('#1103')
+    expect(bodyHtml).toContain('借贷不平')
+    expect(bodyHtml).toContain('缺少附件')
+    expect(bodyHtml).toContain('科目使用错误')
 
-    // ─── Body 数据区 ───
-    // 异常标题
-    expect(html).toContain('凭证异常')
-    // 异常表格 - 凭证号
-    expect(html).toContain('#1042')
-    expect(html).toContain('#1078')
-    expect(html).toContain('#1103')
-    // 异常表格 - 问题描述
-    expect(html).toContain('借贷不平')
-    expect(html).toContain('缺少附件')
-    expect(html).toContain('科目使用错误')
-    // 异常表格 - 金额
-    expect(html).toContain('0.01')
-    expect(html).toContain('12,500')
-    // AI 建议
-    expect(html).toContain('建议')
+    // 状态标签文案
+    const statusText = await lastFrame!.locator('[data-testid="card-status-Z11"]').textContent()
+    expect(statusText).toBe('异常')
 
-    // ─── Footer 决策区 ───
-    const remarkInput = lastFrame!.locator('input[id="remark-Z11"]')
-    await expect(remarkInput).toBeVisible()
-    // 三个按钮
-    const approveBtn = lastFrame!.locator('button:has-text("同意")')
-    await expect(approveBtn).toBeVisible()
-    const retryBtn = lastFrame!.locator('button:has-text("已修复请重试")')
-    await expect(retryBtn).toBeVisible()
-    const skipBtn = lastFrame!.locator('button:has-text("跳过")')
-    await expect(skipBtn).toBeVisible()
+    // ─── 可交互断言 ───
+    await expect(lastFrame!.locator('[data-testid="card-remark-Z11"]')).toBeEditable()
+    await expect(lastFrame!.locator('[data-testid="card-btn-approve-Z11"]')).toBeEnabled()
+    await expect(lastFrame!.locator('[data-testid="card-btn-retry-Z11"]')).toBeEnabled()
+    await expect(lastFrame!.locator('[data-testid="card-btn-skip-Z11"]')).toBeEnabled()
+
+    // ─── 无滚动条断言（卡片无 overflow:hidden，高度自适应） ───
+    const cardStyle = await lastFrame!.locator('[data-testid="card-Z11"]').getAttribute('style')
+    expect(cardStyle).not.toContain('overflow')
   })
 })

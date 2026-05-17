@@ -58,34 +58,34 @@ function buildNotifyCard(params: {
   const { nodeId, nodeName, companyCode, error, widgetHtml, options } = params
 
   const statusTag = error
-    ? '<span style="background:#fce4ec;color:#c62828;font-size:10px;padding:2px 6px;border-radius:3px;margin-left:8px">异常</span>'
-    : '<span style="background:#e8f5e9;color:#2e7d32;font-size:10px;padding:2px 6px;border-radius:3px;margin-left:8px">待确认</span>'
+    ? `<span data-testid="card-status-${nodeId}" style="background:#fce4ec;color:#c62828;font-size:10px;padding:2px 6px;border-radius:3px;margin-left:8px">异常</span>`
+    : `<span data-testid="card-status-${nodeId}" style="background:#e8f5e9;color:#2e7d32;font-size:10px;padding:2px 6px;border-radius:3px;margin-left:8px">待确认</span>`
 
   const buttons: string[] = []
   if (options.approve) {
-    buttons.push(`<button style="padding:6px 14px;background:#e8600a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px" onclick="submitDecision('approve')">${options.approve.label}</button>`)
+    buttons.push(`<button data-testid="card-btn-approve-${nodeId}" style="padding:6px 14px;background:#e8600a;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px" onclick="submitDecision('approve')">${options.approve.label}</button>`)
   }
   if (options.retry) {
-    buttons.push(`<button style="padding:6px 14px;border:1px solid #d0d0d0;background:#fff;border-radius:4px;cursor:pointer;font-size:12px" onclick="submitDecision('retry')">${options.retry.label}</button>`)
+    buttons.push(`<button data-testid="card-btn-retry-${nodeId}" style="padding:6px 14px;border:1px solid #d0d0d0;background:#fff;border-radius:4px;cursor:pointer;font-size:12px" onclick="submitDecision('retry')">${options.retry.label}</button>`)
   }
   if (options.skip) {
-    buttons.push(`<button style="padding:6px 14px;border:1px solid #c62828;color:#c62828;background:#fff;border-radius:4px;cursor:pointer;font-size:12px" onclick="submitDecision('skip')">${options.skip.label}</button>`)
+    buttons.push(`<button data-testid="card-btn-skip-${nodeId}" style="padding:6px 14px;border:1px solid #c62828;color:#c62828;background:#fff;border-radius:4px;cursor:pointer;font-size:12px" onclick="submitDecision('skip')">${options.skip.label}</button>`)
   }
 
   const scriptClose = '</scr' + 'ipt>'
 
-  return `<div style="border:1px solid #e8e8e8;border-radius:8px;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif">
-  <div style="padding:10px 12px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center">
-    <span style="background:#e8600a;color:#fff;font-size:10px;padding:2px 6px;border-radius:3px;font-weight:600">${nodeId}</span>
-    <span style="font-size:13px;font-weight:500;margin-left:8px;color:#333">${nodeName}</span>
+  return `<div data-testid="card-${nodeId}" style="border:1px solid #e8e8e8;border-radius:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif">
+  <div data-testid="card-header-${nodeId}" style="padding:10px 12px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center">
+    <span data-testid="card-badge-${nodeId}" style="background:#e8600a;color:#fff;font-size:10px;padding:2px 6px;border-radius:3px;font-weight:600">${nodeId}</span>
+    <span data-testid="card-name-${nodeId}" style="font-size:13px;font-weight:500;margin-left:8px;color:#333">${nodeName}</span>
     ${statusTag}
   </div>
-  <div style="padding:10px 12px">
+  <div data-testid="card-body-${nodeId}" style="padding:10px 12px">
     ${widgetHtml}
   </div>
-  <div style="padding:10px 12px;border-top:1px solid #f0f0f0;background:#fafafa">
-    <input type="text" id="remark-${nodeId}" placeholder="备注（选填）" style="width:100%;padding:6px 10px;border:1px solid #e0e0e0;border-radius:4px;font-size:11px;margin-bottom:8px;outline:none;box-sizing:border-box" onfocus="this.style.borderColor='#e8600a'" onblur="this.style.borderColor='#e0e0e0'" />
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
+  <div data-testid="card-footer-${nodeId}" style="padding:10px 12px;border-top:1px solid #f0f0f0;background:#fafafa">
+    <input data-testid="card-remark-${nodeId}" type="text" id="remark-${nodeId}" placeholder="备注（选填）" style="width:100%;padding:6px 10px;border:1px solid #e0e0e0;border-radius:4px;font-size:11px;margin-bottom:8px;outline:none;box-sizing:border-box" onfocus="this.style.borderColor='#e8600a'" onblur="this.style.borderColor='#e0e0e0'" />
+    <div data-testid="card-actions-${nodeId}" style="display:flex;gap:8px;flex-wrap:wrap">
       ${buttons.join('')}
     </div>
   </div>
