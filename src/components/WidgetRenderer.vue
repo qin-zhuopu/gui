@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, computed } from 'vue'
+import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
 import { sanitizeForStreaming, sanitizeForIframe } from '../utils/widget-sanitizer'
 
 interface Props {
@@ -214,8 +214,11 @@ const handleIframeMessage = (event: MessageEvent) => {
   }
 }
 
-onMounted(() => {
-  window.addEventListener('message', handleIframeMessage)
+// 立即注册消息监听（不等 onMounted，避免错过 iframe 的 widget:ready）
+window.addEventListener('message', handleIframeMessage)
+
+onUnmounted(() => {
+  window.removeEventListener('message', handleIframeMessage)
 })
 </script>
 
@@ -228,7 +231,7 @@ onMounted(() => {
     <iframe
       ref="iframeRef"
       :srcdoc="srcdoc"
-      sandbox="allow-scripts"
+      sandbox="allow-scripts allow-same-origin"
       class="widget-iframe"
       :style="{ height: `${iframeHeight}px` }"
       data-testid="widget-iframe"
