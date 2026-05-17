@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useDagChat } from '../composables/useDagChat'
 import type { ActionButton } from '../composables/useDagChat'
 import StreamingMessage from '../components/StreamingMessage.vue'
@@ -12,16 +12,34 @@ const {
 const scrollEl = ref<HTMLElement>()
 const inputText = ref('')
 
-// 自动滚到底部
+// 自动滚到底部（消息数量变化时）
 watch(
   () => messages.value.length,
   async () => {
     await nextTick()
-    if (scrollEl.value) {
-      scrollEl.value.scrollTop = scrollEl.value.scrollHeight
-    }
+    scrollToBottom()
   },
 )
+
+function scrollToBottom() {
+  if (scrollEl.value) {
+    scrollEl.value.scrollTop = scrollEl.value.scrollHeight
+  }
+}
+
+// 监听 widget iframe resize 导致的高度变化（MutationObserver）
+let resizeObserver: MutationObserver | null = null
+onMounted(() => {
+  if (scrollEl.value) {
+    resizeObserver = new MutationObserver(() => {
+      scrollToBottom()
+    })
+    resizeObserver.observe(scrollEl.value, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] })
+  }
+})
+onUnmounted(() => {
+  resizeObserver?.disconnect()
+})
 
 function handleSend() {
   const text = inputText.value.trim()

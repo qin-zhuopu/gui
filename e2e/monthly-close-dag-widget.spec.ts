@@ -137,19 +137,22 @@ test.describe('生成式 UI — Widget iframe 渲染', () => {
       const rendererBox = await renderer.boundingBox()
       if (!rendererBox) continue
 
-      // widget-renderer 的高度不应该是默认的 300px（说明 resize 没生效）
-      // 如果内容超过 300px，容器也应该跟着变大
       const iframe = renderer.locator('iframe')
       const iframeBox = await iframe.boundingBox()
       if (!iframeBox) continue
 
-      // 容器和 iframe 高度应该一致（没有被裁剪）
+      // 容器和 iframe 高度应该一致
       expect(rendererBox.height).toBe(iframeBox.height)
-
-      // 如果内容高度 > 300（默认值），说明 resize 生效了
-      // 如果 = 300 且内容确实只有 300 以内，也是正常的
-      // 关键断言：不应该恰好是 300（默认值）而内容溢出
+      // 高度不应该是初始值 100（说明 resize 生效了）
+      expect(iframeBox.height).toBeGreaterThan(100)
     }
+
+    // ─── 聊天窗口自动滚动到底部 ───
+    const scrollEl = page.getByTestId('dag-messages')
+    const isAtBottom = await scrollEl.evaluate((el: HTMLElement) => {
+      return el.scrollTop + el.clientHeight >= el.scrollHeight - 10
+    })
+    expect(isAtBottom).toBe(true)
   })
 
   test('Z10 卡片数据区包含凭证统计信息', async ({ page }) => {
