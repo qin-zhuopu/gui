@@ -1,32 +1,24 @@
 {
-  "name": "gui",
+  "name": "gui-monorepo",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vue-tsc && vite build",
-    "preview": "vite preview",
+    "dev:gui": "pnpm --filter gui dev",
+    "dev:server": "pnpm --filter widget-server dev",
+    "dev": "pnpm run /^dev:.*/",
+    "build:gui": "pnpm --filter gui build",
+    "build:server": "pnpm --filter widget-server build",
+    "build": "pnpm run /^build:.*/",
+    "test:server": "pnpm --filter widget-server test",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:list": "node scripts/e2e-list.mjs",
     "test:e2e:file": "playwright test"
   },
-  "dependencies": {
-    "@element-plus/icons-vue": "^2.3.1",
-    "element-plus": "^2.9.1",
-    "pinia": "^2.3.0",
-    "vue": "^3.5.13",
-    "vue-router": "^4.5.0"
-  },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
-    "@vitejs/plugin-vue": "^5.2.1",
-    "dotenv": "^17.4.2",
     "playwright": "^1.60.0",
-    "tsx": "^4.22.0",
-    "typescript": "^5.7.3",
-    "vite": "^6.0.11",
-    "vue-tsc": "^2.2.0"
+    "typescript": "^5.7.3"
   }
 }
