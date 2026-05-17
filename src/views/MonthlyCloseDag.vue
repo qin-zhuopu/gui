@@ -137,7 +137,7 @@ function formatTime(ts: number): string {
     <div class="dag-input-area" data-testid="dag-input-area">
       <!-- 建议按钮 -->
       <div v-if="messages.length === 0" class="input-hints">
-        <button class="hint-btn" data-testid="dag-suggestion-init" @click="initTasks()">初始化月结任务</button>
+        <button class="hint-btn" data-testid="dag-suggestion-init" @click="handleInput('获取我的待办任务')">获取我的待办任务</button>
       </div>
       <div class="input-wrapper">
         <textarea
