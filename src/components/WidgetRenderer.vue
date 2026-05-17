@@ -222,7 +222,7 @@ onMounted(() => {
 <template>
   <div
     class="widget-renderer"
-    :style="{ height: `${iframeHeight}px` }"
+    :style="{ minHeight: `${iframeHeight}px` }"
     :data-testid="`widget-renderer-${title}`"
   >
     <iframe
@@ -230,6 +230,7 @@ onMounted(() => {
       :srcdoc="srcdoc"
       sandbox="allow-scripts"
       class="widget-iframe"
+      :style="{ height: `${iframeHeight}px` }"
       data-testid="widget-iframe"
     />
   </div>
@@ -239,13 +240,10 @@ onMounted(() => {
 .widget-renderer {
   width: 100%;
   min-height: 50px;
-  transition: height 0.2s ease-out;
-  overflow: hidden;
 }
 
 .widget-iframe {
   width: 100%;
-  height: 100%;
   border: none;
   display: block;
 }
