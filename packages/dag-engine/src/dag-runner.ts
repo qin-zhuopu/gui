@@ -4,6 +4,7 @@ import type {
 } from './types'
 import { transition } from './state-machine'
 import { buildDepMap, resolveReadyNodes, validateDag } from './dag-engine'
+import type { DagPersistence } from './persistence'
 
 export interface DagRunnerOptions {
   dag: DagDef
@@ -11,6 +12,7 @@ export interface DagRunnerOptions {
   executor: NodeExecutor
   onNotify: NotifyCallback
   onNodeDone?: NodeDoneCallback
+  persistence?: DagPersistence
 }
 
 export class DagRunner {
@@ -19,6 +21,7 @@ export class DagRunner {
   private executor: NodeExecutor
   private onNotify: NotifyCallback
   private onNodeDone?: NodeDoneCallback
+  private persistence?: DagPersistence
   private task: MainTask
   private nodeMap: Map<string, SubTask>
   private nodeDefMap: Map<string, NodeDef>
@@ -35,6 +38,7 @@ export class DagRunner {
     this.executor = options.executor
     this.onNotify = options.onNotify
     this.onNodeDone = options.onNodeDone
+    this.persistence = options.persistence
 
     this.nodeDefMap = new Map(options.dag.nodes.map(n => [n.nodeId, n]))
     const deps = buildDepMap(options.dag)
@@ -55,6 +59,30 @@ export class DagRunner {
     }
 
     this.nodeMap = new Map(this.task.nodes.map(n => [n.nodeId, n]))
+  }
+
+  /** 从持久化层恢复 DagRunner 实例 */
+  static restore(
+    dag: DagDef,
+    taskId: string,
+    persistence: DagPersistence,
+    options: Omit<DagRunnerOptions, 'dag' | 'taskId' | 'persistence'>,
+  ): DagRunner | null {
+    const saved = persistence.loadTask(taskId)
+    if (!saved) return null
+
+    const runner = new DagRunner({ dag, taskId, persistence, ...options })
+
+    // 用持久化的状态覆盖初始化状态
+    for (const savedNode of saved.nodes) {
+      const node = runner.nodeMap.get(savedNode.nodeId)
+      if (node) {
+        node.state = savedNode.state
+        node.data = savedNode.data
+      }
+    }
+
+    return runner
   }
 
   getTask(): MainTask {
@@ -88,10 +116,12 @@ export class DagRunner {
       node.state = def?.initialState ?? 'idle'
       node.data = { ...(def?.data ?? {}) }
     }
+    this.flushTask()
   }
 
   async start(): Promise<void> {
     await this.runReadyNodes()
+    this.flushTask()
   }
 
   async submit(nodeId: string, event: string, data?: Record<string, unknown>): Promise<SubTask> {
@@ -107,6 +137,7 @@ export class DagRunner {
     if (data) node.data = { ...node.data, ...data }
 
     await this.runReadyNodes()
+    this.flushTask()
     return structuredClone(node)
   }
 
@@ -194,6 +225,7 @@ export class DagRunner {
           nodeDef,
           data: node.data,
         })
+        this.flushNode(nodeId)
         return
       }
 
@@ -211,5 +243,16 @@ export class DagRunner {
     } finally {
       this.running.delete(nodeId)
     }
+  }
+
+  private flushTask(): void {
+    if (!this.persistence) return
+    this.persistence.saveTask(this.task)
+  }
+
+  private flushNode(nodeId: string): void {
+    if (!this.persistence) return
+    const node = this.nodeMap.get(nodeId)
+    if (node) this.persistence.saveNode(this.taskId, node)
   }
 }
